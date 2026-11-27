@@ -1,0 +1,75 @@
+#!/bin/sh
+# Physim Launcher AppImage entry point with best-effort Wayland/X11 desktop integration.
+set -u
+
+APPDIR="$(dirname "$(readlink -f "$0")")"
+DESK_ID="physim-launcher"
+
+integrate() {
+  case "${PHYSIM_LAUNCHER_NO_DESKTOP_INTEGRATION:-}" in
+    1 | true | yes) return 0 ;;
+  esac
+  case "${DESKTOPINTEGRATION:-}" in
+    1 | true | yes) return 0 ;;
+  esac
+
+  appimage="${APPIMAGE:-}"
+  [ -n "$appimage" ] && [ -f "$appimage" ] || return 0
+  appimage="$(readlink -f "$appimage")" || return 0
+  case "$appimage" in
+    *[\"\`\$\\%]* | *'
+'*) return 0 ;;
+  esac
+
+  home="${HOME:-}"
+  [ -n "$home" ] || return 0
+  data="${XDG_DATA_HOME:-$home/.local/share}"
+  src_desktop="$APPDIR/usr/share/applications/$DESK_ID.desktop"
+  [ -f "$src_desktop" ] || return 0
+
+  apps="$data/applications"
+  mkdir -p "$apps" 2>/dev/null || return 0
+  dest_desktop="$apps/$DESK_ID.desktop"
+
+  esc="$(printf '%s' "$appimage" | sed 's/[\\&|]/\\&/g')"
+  tmp="$apps/.$DESK_ID.tmp.$$"
+  if sed -e "s|^Exec=.*|Exec=\"$esc\"|" -e '/^TryExec=/d' "$src_desktop" 2>/dev/null >"$tmp" &&
+    printf '%s\n' "X-Physim-Launcher-Generated-Exec=\"$appimage\"" >>"$tmp"; then
+    if [ ! -e "$dest_desktop" ] || grep -q '^X-Physim-Launcher-Generated-Exec=' "$dest_desktop" 2>/dev/null; then
+      if cmp -s "$tmp" "$dest_desktop" 2>/dev/null; then
+        rm -f "$tmp"
+      elif mv -f "$tmp" "$dest_desktop" 2>/dev/null; then
+        command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$apps" >/dev/null 2>&1 || true
+      else
+        rm -f "$tmp"
+      fi
+    else
+      rm -f "$tmp"
+    fi
+  else
+    rm -f "$tmp"
+  fi
+
+  src_icons="$APPDIR/usr/share/icons/hicolor"
+  [ -d "$src_icons" ] || return 0
+  icons="$data/icons/hicolor"
+  changed=false
+  for rel in \
+    "256x256/apps/$DESK_ID.png" \
+    "scalable/apps/$DESK_ID.svg"
+  do
+    [ -f "$src_icons/$rel" ] || continue
+    mkdir -p "$icons/$(dirname "$rel")" 2>/dev/null || continue
+    if ! cmp -s "$src_icons/$rel" "$icons/$rel" 2>/dev/null; then
+      if cp "$src_icons/$rel" "$icons/$rel" 2>/dev/null; then
+        changed=true
+      fi
+    fi
+  done
+  if [ "$changed" = true ] && command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -t "$icons" >/dev/null 2>&1 || true
+  fi
+}
+
+integrate
+exec "$APPDIR/usr/bin/physim-launcher" "$@"

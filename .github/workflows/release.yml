@@ -1,0 +1,155 @@
+name: Multi-Platform Release Builds
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prepare-release:
+    name: Prepare GitHub Release
+    runs-on: ubuntu-22.04
+    if: startsWith(github.ref, 'refs/tags/')
+    steps:
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+
+  build-linux:
+    name: Build Linux (${{ matrix.arch_name }})
+    needs: prepare-release
+    if: always() && (needs.prepare-release.result == 'success' || !startsWith(github.ref, 'refs/tags/'))
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        include:
+          - arch_name: x86_64
+            target: x86_64-unknown-linux-gnu
+            appimage_arch: x86_64
+            linker_pkg: ""
+          - arch_name: aarch64
+            target: aarch64-unknown-linux-gnu
+            appimage_arch: aarch64
+            linker_pkg: gcc-aarch64-linux-gnu
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system and cross-compile dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwayland-dev libxkbcommon-dev libx11-dev libx11-xcb-dev libfuse2 desktop-file-utils ${{ matrix.linker_pkg }}
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build release binary
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+          CC_aarch64_unknown_linux_gnu: aarch64-linux-gnu-gcc
+          AR_aarch64_unknown_linux_gnu: aarch64-linux-gnu-ar
+        run: cargo build --release --target ${{ matrix.target }}
+      - name: Package tarball and AppImage
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            VER="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
+          fi
+          mkdir -p dist/pkg AppDir/usr/bin AppDir/usr/share/applications \
+            AppDir/usr/share/icons/hicolor/256x256/apps AppDir/usr/share/icons/hicolor/scalable/apps
+
+          BIN="target/${{ matrix.target }}/release/physim-launcher"
+          cp "$BIN" dist/pkg/physim-launcher
+          cp packaging/physim-launcher.desktop assets/physim-launcher.png assets/physim-launcher.svg README.md LICENSE dist/pkg/
+          chmod 0755 dist/pkg/physim-launcher
+          tar -C dist/pkg -czvf "dist/physim-launcher-linux-${{ matrix.appimage_arch }}.tar.gz" \
+            physim-launcher physim-launcher.desktop physim-launcher.png physim-launcher.svg README.md LICENSE
+
+          install -m 755 "$BIN" AppDir/usr/bin/physim-launcher
+          install -m 755 packaging/AppRun AppDir/AppRun
+          install -m 644 packaging/physim-launcher.desktop AppDir/physim-launcher.desktop
+          install -m 644 packaging/physim-launcher.desktop AppDir/usr/share/applications/physim-launcher.desktop
+          install -m 644 assets/physim-launcher.png AppDir/physim-launcher.png
+          ln -sf physim-launcher.png AppDir/.DirIcon
+          install -m 644 assets/physim-launcher.png AppDir/usr/share/icons/hicolor/256x256/apps/physim-launcher.png
+          install -m 644 assets/physim-launcher.svg AppDir/usr/share/icons/hicolor/scalable/apps/physim-launcher.svg
+
+          curl -fsSL -o /tmp/appimagetool.AppImage \
+            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x /tmp/appimagetool.AppImage
+          ARCH=${{ matrix.appimage_arch }} APPIMAGE_EXTRACT_AND_RUN=1 /tmp/appimagetool.AppImage \
+            AppDir "dist/Physim_Launcher-${VER}-${{ matrix.appimage_arch }}.AppImage"
+          chmod +x "dist/Physim_Launcher-${VER}-${{ matrix.appimage_arch }}.AppImage"
+      - name: Upload Linux release assets
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: |
+            dist/physim-launcher-linux-${{ matrix.appimage_arch }}.tar.gz
+            dist/Physim_Launcher-*-${{ matrix.appimage_arch }}.AppImage
+
+  build-windows:
+    name: Build Windows (x86_64)
+    needs: prepare-release
+    if: always() && (needs.prepare-release.result == 'success' || !startsWith(github.ref, 'refs/tags/'))
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Build release
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --release
+      - name: Package Windows ZIP and EXE
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp target/release/physim-launcher.exe dist/
+          cp README.md LICENSE dist/
+          cd dist && 7z a physim-launcher-windows-x86_64.zip physim-launcher.exe README.md LICENSE
+      - name: Upload Windows assets
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: |
+            dist/physim-launcher-windows-x86_64.zip
+            dist/physim-launcher.exe
+
+  build-macos:
+    name: Build macOS (${{ matrix.target }})
+    needs: prepare-release
+    if: always() && (needs.prepare-release.result == 'success' || !startsWith(github.ref, 'refs/tags/'))
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: macos-15-intel
+            target: aarch64-apple-darwin
+            artifact: physim-launcher-macos-arm64.tar.gz
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            artifact: physim-launcher-macos-x86_64.tar.gz
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build release
+        run: cargo build --release --target ${{ matrix.target }}
+      - name: Ad-hoc sign and package macOS tarball
+        run: |
+          mkdir -p dist
+          cp target/${{ matrix.target }}/release/physim-launcher dist/physim-launcher
+          cp README.md LICENSE dist/
+          chmod 0755 dist/physim-launcher
+          codesign --force --sign - dist/physim-launcher
+          COPYFILE_DISABLE=1 tar -C dist -czvf dist/${{ matrix.artifact }} physim-launcher README.md LICENSE
+      - name: Upload macOS asset
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: dist/${{ matrix.artifact }}

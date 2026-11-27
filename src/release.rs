@@ -1,0 +1,516 @@
+use crate::catalog::{normalize_version, AppId, AppMeta};
+use serde::Deserialize;
+use sha2::{Digest, Sha256};
+use std::io::Read;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
+const USER_AGENT: &str = concat!("PhysimLauncher/", env!("CARGO_PKG_VERSION"));
+
+#[derive(Clone, Debug)]
+pub struct ReleaseInfo {
+    pub tag_name: String,
+    pub version: String,
+    pub title: String,
+    pub notes: String,
+    pub published_at: String,
+    pub html_url: String,
+    pub asset_name: String,
+    pub download_url: String,
+    pub asset_size: u64,
+    pub expected_sha256: Option<String>,
+    pub source_label: String,
+}
+
+#[derive(Deserialize)]
+struct GithubAsset {
+    name: String,
+    browser_download_url: String,
+    size: u64,
+}
+
+#[derive(Deserialize)]
+struct GithubRelease {
+    tag_name: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    body: String,
+    #[serde(default)]
+    published_at: String,
+    #[serde(default)]
+    html_url: String,
+    #[serde(default)]
+    assets: Vec<GithubAsset>,
+}
+
+#[derive(Deserialize)]
+struct GitlabAssetLink {
+    name: String,
+    url: String,
+    #[serde(default)]
+    direct_asset_url: String,
+}
+
+#[derive(Deserialize)]
+struct GitlabAssets {
+    #[serde(default)]
+    links: Vec<GitlabAssetLink>,
+}
+
+#[derive(Deserialize)]
+struct GitlabLinks {
+    #[serde(rename = "self", default)]
+    self_url: String,
+}
+
+#[derive(Deserialize)]
+struct GitlabRelease {
+    tag_name: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    description: String,
+    #[serde(default)]
+    released_at: String,
+    #[serde(default)]
+    _links: Option<GitlabLinks>,
+    assets: GitlabAssets,
+}
+
+fn host_os() -> &'static str {
+    std::env::consts::OS
+}
+
+fn host_arch() -> &'static str {
+    std::env::consts::ARCH
+}
+
+pub fn candidate_asset_names(
+    id: AppId,
+    tag_name: &str,
+    os: &str,
+    arch: &str,
+    prefer_appimage: bool,
+) -> Vec<String> {
+    let ver = normalize_version(tag_name);
+    let tag = if tag_name.starts_with('v') {
+        tag_name.to_string()
+    } else {
+        format!("v{}", ver)
+    };
+    match (id, os, arch) {
+        (AppId::LiquidRust, "linux", "x86_64") => {
+            vec!["liquid-rust-linux-x86_64.tar.gz".to_string()]
+        }
+        (AppId::LiquidRust, "linux", "aarch64") => {
+            vec!["liquid-rust-linux-aarch64.tar.gz".to_string()]
+        }
+        (AppId::LiquidRust, "windows", "x86_64" | "aarch64") => vec![
+            "liquid-rust-windows-x86_64.zip".to_string(),
+            "liquid-rust.exe".to_string(),
+        ],
+        (AppId::LiquidRust, "macos", "aarch64") => vec![
+            "liquid-rust-macos-arm64.tar.gz".to_string(),
+            "liquid-rust-macos-x86_64.tar.gz".to_string(),
+        ],
+        (AppId::LiquidRust, "macos", "x86_64") => vec![
+            "liquid-rust-macos-x86_64.tar.gz".to_string(),
+            "liquid-rust-macos-arm64.tar.gz".to_string(),
+        ],
+        (AppId::Rssim, "linux", "x86_64") => {
+            let tar = format!("rssim-{}-x86_64-linux.tar.gz", tag);
+            let appimage = format!("Rusted_Space_Simulation-{}-x86_64.AppImage", ver);
+            if prefer_appimage {
+                vec![appimage, tar, "rssim".to_string()]
+            } else {
+                vec![tar, appimage, "rssim".to_string()]
+            }
+        }
+        (AppId::Rssim, "windows", "x86_64" | "aarch64") => vec![
+            format!("rssim-{}-x86_64-windows.zip", tag),
+            "rssim.exe".to_string(),
+        ],
+        _ => Vec::new(),
+    }
+}
+
+pub fn parse_sha256sums(contents: &str, asset_name: &str) -> Option<String> {
+    for line in contents.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        let mut parts = trimmed.splitn(2, char::is_whitespace);
+        let hash = parts.next()?.trim();
+        let file = parts
+            .next()?
+            .trim()
+            .trim_start_matches('*')
+            .trim_start_matches("./");
+        let base = file.rsplit('/').next().unwrap_or(file);
+        if hash.len() == 64
+            && hash.bytes().all(|b| b.is_ascii_hexdigit())
+            && (file.eq_ignore_ascii_case(asset_name) || base.eq_ignore_ascii_case(asset_name))
+        {
+            return Some(hash.to_ascii_lowercase());
+        }
+    }
+    None
+}
+
+fn http_agent(timeout_read_secs: u64) -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(10))
+        .timeout_read(Duration::from_secs(timeout_read_secs))
+        .user_agent(USER_AGENT)
+        .build()
+}
+
+fn fetch_sha256_for_asset(url: &str, asset_name: &str) -> Option<String> {
+    let resp = http_agent(15).get(url).call().ok()?;
+    let body = resp.into_string().ok()?;
+    parse_sha256sums(&body, asset_name)
+}
+
+fn fetch_from_github_api(meta: &AppMeta, prefer_appimage: bool) -> Result<ReleaseInfo, String> {
+    let api_url = format!(
+        "https://api.github.com/repos/{}/releases/latest",
+        meta.github_repo
+    );
+    let resp = http_agent(20)
+        .get(&api_url)
+        .set("Accept", "application/vnd.github+json")
+        .call()
+        .map_err(|e| format!("GitHub API failed: {}", e))?;
+    let body = resp
+        .into_string()
+        .map_err(|e| format!("Invalid GitHub response: {}", e))?;
+    let rel: GithubRelease =
+        serde_json::from_str(&body).map_err(|e| format!("Invalid GitHub JSON: {}", e))?;
+
+    let (os, arch) = (host_os(), host_arch());
+    let candidates = candidate_asset_names(meta.id, &rel.tag_name, os, arch, prefer_appimage);
+    let asset = candidates
+        .iter()
+        .find_map(|want| rel.assets.iter().find(|a| a.name.eq_ignore_ascii_case(want)))
+        .ok_or_else(|| {
+            format!(
+                "No {} {} release asset in {} ({})",
+                os, arch, meta.slug, rel.tag_name
+            )
+        })?;
+
+    let expected_sha256 = rel
+        .assets
+        .iter()
+        .find(|a| a.name.eq_ignore_ascii_case("SHA256SUMS.txt"))
+        .and_then(|sum| fetch_sha256_for_asset(&sum.browser_download_url, &asset.name));
+
+    let version = normalize_version(&rel.tag_name);
+    let title = if rel.name.trim().is_empty() {
+        format!("{} {}", meta.full_name, rel.tag_name)
+    } else {
+        rel.name.trim().to_string()
+    };
+
+    Ok(ReleaseInfo {
+        tag_name: rel.tag_name,
+        version,
+        title,
+        notes: rel.body.trim().to_string(),
+        published_at: rel.published_at,
+        html_url: rel.html_url,
+        asset_name: asset.name.clone(),
+        download_url: asset.browser_download_url.clone(),
+        asset_size: asset.size,
+        expected_sha256,
+        source_label: "GitHub".to_string(),
+    })
+}
+
+fn fetch_from_github_redirect(
+    meta: &AppMeta,
+    prefer_appimage: bool,
+) -> Result<ReleaseInfo, String> {
+    let latest_url = format!("https://github.com/{}/releases/latest", meta.github_repo);
+    let agent = ureq::AgentBuilder::new()
+        .redirects(0)
+        .timeout_connect(Duration::from_secs(10))
+        .timeout_read(Duration::from_secs(15))
+        .user_agent(USER_AGENT)
+        .build();
+    let resp = agent
+        .get(&latest_url)
+        .call()
+        .map_err(|e| format!("GitHub redirect failed: {}", e))?;
+    let location = resp
+        .header("Location")
+        .ok_or_else(|| "GitHub latest redirect missing Location header".to_string())?;
+    let tag_name = location
+        .rsplit('/')
+        .next()
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| format!("Unexpected redirect URL: {}", location))?
+        .to_string();
+
+    let (os, arch) = (host_os(), host_arch());
+    let candidates = candidate_asset_names(meta.id, &tag_name, os, arch, prefer_appimage);
+    let base_dl = format!(
+        "https://github.com/{}/releases/download/{}",
+        meta.github_repo, tag_name
+    );
+
+    let probe_agent = http_agent(15);
+    let mut chosen: Option<(String, String, u64)> = None;
+    for name in &candidates {
+        let url = format!("{}/{}", base_dl, name);
+        if let Ok(head) = probe_agent.head(&url).call() {
+            let size = head
+                .header("Content-Length")
+                .and_then(|s| s.parse::<u64>().ok())
+                .unwrap_or(0);
+            chosen = Some((name.clone(), url, size));
+            break;
+        }
+    }
+    let (asset_name, download_url, asset_size) = chosen.ok_or_else(|| {
+        format!(
+            "No {} {} release asset found at {}",
+            os, arch, tag_name
+        )
+    })?;
+
+    let sha_url = format!("{}/SHA256SUMS.txt", base_dl);
+    let expected_sha256 = fetch_sha256_for_asset(&sha_url, &asset_name);
+
+    Ok(ReleaseInfo {
+        version: normalize_version(&tag_name),
+        title: format!("{} {}", meta.full_name, tag_name),
+        notes: String::new(),
+        published_at: String::new(),
+        html_url: format!(
+            "https://github.com/{}/releases/tag/{}",
+            meta.github_repo, tag_name
+        ),
+        tag_name,
+        asset_name,
+        download_url,
+        asset_size,
+        expected_sha256,
+        source_label: "GitHub Redirect".to_string(),
+    })
+}
+
+fn fetch_from_gitlab_api(meta: &AppMeta, prefer_appimage: bool) -> Result<ReleaseInfo, String> {
+    let api_url = format!(
+        "https://gitlab.com/api/v4/projects/{}/releases",
+        meta.gitlab_project
+    );
+    let resp = http_agent(20)
+        .get(&api_url)
+        .call()
+        .map_err(|e| format!("GitLab API failed: {}", e))?;
+    let body = resp
+        .into_string()
+        .map_err(|e| format!("Invalid GitLab response: {}", e))?;
+    let releases: Vec<GitlabRelease> =
+        serde_json::from_str(&body).map_err(|e| format!("Invalid GitLab JSON: {}", e))?;
+    let rel = releases
+        .into_iter()
+        .next()
+        .ok_or_else(|| format!("No GitLab releases published for {}", meta.slug))?;
+
+    let (os, arch) = (host_os(), host_arch());
+    let candidates = candidate_asset_names(meta.id, &rel.tag_name, os, arch, prefer_appimage);
+    let asset = candidates
+        .iter()
+        .find_map(|want| {
+            rel.assets
+                .links
+                .iter()
+                .find(|a| a.name.eq_ignore_ascii_case(want))
+        })
+        .ok_or_else(|| {
+            format!(
+                "No {} {} release asset on GitLab ({})",
+                os, arch, rel.tag_name
+            )
+        })?;
+
+    let dl_url = if asset.direct_asset_url.is_empty() {
+        asset.url.clone()
+    } else {
+        asset.direct_asset_url.clone()
+    };
+
+    let expected_sha256 = rel
+        .assets
+        .links
+        .iter()
+        .find(|a| a.name.eq_ignore_ascii_case("SHA256SUMS.txt"))
+        .and_then(|sum| {
+            let sum_url = if sum.direct_asset_url.is_empty() {
+                &sum.url
+            } else {
+                &sum.direct_asset_url
+            };
+            fetch_sha256_for_asset(sum_url, &asset.name)
+        });
+
+    let html_url = rel
+        ._links
+        .and_then(|l| (!l.self_url.is_empty()).then_some(l.self_url))
+        .unwrap_or_else(|| format!("{}/-/releases/{}", meta.gitlab_url, rel.tag_name));
+
+    let version = normalize_version(&rel.tag_name);
+    let title = if rel.name.trim().is_empty() {
+        format!("{} {}", meta.full_name, rel.tag_name)
+    } else {
+        rel.name.trim().to_string()
+    };
+
+    Ok(ReleaseInfo {
+        tag_name: rel.tag_name,
+        version,
+        title,
+        notes: rel.description.trim().to_string(),
+        published_at: rel.released_at,
+        html_url,
+        asset_name: asset.name.clone(),
+        download_url: dl_url,
+        asset_size: 0,
+        expected_sha256,
+        source_label: "GitLab".to_string(),
+    })
+}
+
+pub fn fetch_latest_release(meta: &AppMeta, prefer_appimage: bool) -> Result<ReleaseInfo, String> {
+    match fetch_from_github_api(meta, prefer_appimage) {
+        Ok(rel) => Ok(rel),
+        Err(api_err) => match fetch_from_github_redirect(meta, prefer_appimage) {
+            Ok(rel) => Ok(rel),
+            Err(redir_err) => fetch_from_gitlab_api(meta, prefer_appimage)
+                .map_err(|gl_err| format!("{}; {}; {}", api_err, redir_err, gl_err)),
+        },
+    }
+}
+
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    let mut out = String::with_capacity(64);
+    for byte in digest {
+        use std::fmt::Write;
+        let _ = write!(&mut out, "{:02x}", byte);
+    }
+    out
+}
+
+pub fn download_and_verify<F>(
+    info: &ReleaseInfo,
+    cancel: &AtomicBool,
+    mut on_progress: F,
+) -> Result<Vec<u8>, String>
+where
+    F: FnMut(u64, u64),
+{
+    let resp = http_agent(120)
+        .get(&info.download_url)
+        .call()
+        .map_err(|e| format!("Download failed: {}", e))?;
+
+    let total = resp
+        .header("Content-Length")
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(info.asset_size);
+
+    let mut reader = resp.into_reader();
+    let mut out = Vec::with_capacity(total.min(64 * 1024 * 1024) as usize);
+    let mut buf = [0u8; 32 * 1024];
+    let mut downloaded: u64 = 0;
+
+    loop {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("Download cancelled".to_string());
+        }
+        let n = reader
+            .read(&mut buf)
+            .map_err(|e| format!("Network stream interrupted: {}", e))?;
+        if n == 0 {
+            break;
+        }
+        out.extend_from_slice(&buf[..n]);
+        downloaded += n as u64;
+        on_progress(downloaded, total.max(downloaded));
+    }
+
+    if out.len() < 64 * 1024 {
+        return Err(format!(
+            "Downloaded file is unexpectedly small ({} bytes)",
+            out.len()
+        ));
+    }
+
+    if let Some(expected) = &info.expected_sha256 {
+        let actual = sha256_hex(&out);
+        if !actual.eq_ignore_ascii_case(expected) {
+            return Err(format!(
+                "SHA-256 checksum mismatch for {} (expected {}, got {})",
+                info.asset_name, expected, actual
+            ));
+        }
+    }
+
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_sha256sums_correctly() {
+        let sample = "\
+deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef  rssim-v0.10.0-x86_64-linux.tar.gz
+0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef *Rusted_Space_Simulation-0.10.0-x86_64.AppImage
+";
+        assert_eq!(
+            parse_sha256sums(sample, "rssim-v0.10.0-x86_64-linux.tar.gz").as_deref(),
+            Some("deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef")
+        );
+        assert_eq!(
+            parse_sha256sums(sample, "Rusted_Space_Simulation-0.10.0-x86_64.AppImage").as_deref(),
+            Some("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+        );
+        assert_eq!(parse_sha256sums(sample, "missing.tar.gz"), None);
+    }
+
+    #[test]
+    fn candidate_assets_match_all_os_conventions() {
+        assert_eq!(
+            candidate_asset_names(AppId::LiquidRust, "v1.0.1", "linux", "x86_64", false),
+            vec!["liquid-rust-linux-x86_64.tar.gz"]
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::LiquidRust, "v1.0.1", "windows", "x86_64", false),
+            vec!["liquid-rust-windows-x86_64.zip", "liquid-rust.exe"]
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::LiquidRust, "v1.0.1", "macos", "aarch64", false)[0],
+            "liquid-rust-macos-arm64.tar.gz"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::Rssim, "v0.10.0", "linux", "x86_64", false)[0],
+            "rssim-v0.10.0-x86_64-linux.tar.gz"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::Rssim, "v0.10.0", "linux", "x86_64", true)[0],
+            "Rusted_Space_Simulation-0.10.0-x86_64.AppImage"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::Rssim, "v0.10.0", "windows", "x86_64", false)[0],
+            "rssim-v0.10.0-x86_64-windows.zip"
+        );
+        assert!(candidate_asset_names(AppId::Rssim, "v0.10.0", "macos", "aarch64", false).is_empty());
+    }
+}

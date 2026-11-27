@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Physim Launcher
+GenericName=Physics Simulator Launcher
+Comment=Install, update and launch LiquidRust and Rusted Space Simulation
+Exec=physim-launcher
+TryExec=physim-launcher
+Icon=physim-launcher
+Terminal=false
+StartupNotify=true
+StartupWMClass=physim-launcher
+Categories=Utility;Science;Physics;PackageManager;
+Keywords=physim;liquid-rust;rssim;launcher;updater;physics;simulation;
+X-AppImage-Version=0.1.0
