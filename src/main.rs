@@ -17,7 +17,7 @@ use std::cmp::Ordering;
 fn print_help() {
     println!(
         "physim-launcher {}
-Desktop launcher and updater for PolyChroms physics simulators (liquid-rust and rssim)
+Desktop launcher and updater for PolyChroms physics simulators (liquid-rust, rssim, rusted-physics, lightlab)
 
 USAGE:
     physim-launcher            Launch graphical launcher UI
@@ -48,14 +48,14 @@ fn run_cli_check() -> i32 {
                     Some(_) => "up to date",
                 };
                 println!(
-                    "{:<12} | installed: {:<40} | latest: {:<8} ({}) | {}",
+                    "{:<15} | installed: {:<48} | latest: {:<8} ({}) | {}",
                     meta.slug, inst_str, rel.version, rel.source_label, status
                 );
             }
             Err(err) => {
                 has_error = true;
                 println!(
-                    "{:<12} | installed: {:<40} | check failed: {}",
+                    "{:<15} | installed: {:<48} | check failed: {}",
                     meta.slug, inst_str, err
                 );
             }
@@ -85,8 +85,8 @@ fn main() -> eframe::Result<()> {
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_app_id("physim-launcher")
-        .with_title("Physim Launcher — LiquidRust & rssim")
-        .with_inner_size([1060.0, 680.0])
+        .with_title("Physim Launcher — Physics Simulator Suite")
+        .with_inner_size([1080.0, 760.0])
         .with_min_inner_size([720.0, 480.0]);
 
     if let Ok(icon) =

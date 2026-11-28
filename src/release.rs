@@ -99,25 +99,15 @@ pub fn candidate_asset_names(
     } else {
         format!("v{}", ver)
     };
+    let slug = id.slug();
+    let appimage_stem = match id {
+        AppId::Rssim => Some("Rusted_Space_Simulation"),
+        AppId::RustedPhysics => Some("Rusted_Physics"),
+        AppId::LightLab => Some("LightLab"),
+        AppId::LiquidRust => None,
+    };
+
     match (id, os, arch) {
-        (AppId::LiquidRust, "linux", "x86_64") => {
-            vec!["liquid-rust-linux-x86_64.tar.gz".to_string()]
-        }
-        (AppId::LiquidRust, "linux", "aarch64") => {
-            vec!["liquid-rust-linux-aarch64.tar.gz".to_string()]
-        }
-        (AppId::LiquidRust, "windows", "x86_64" | "aarch64") => vec![
-            "liquid-rust-windows-x86_64.zip".to_string(),
-            "liquid-rust.exe".to_string(),
-        ],
-        (AppId::LiquidRust, "macos", "aarch64") => vec![
-            "liquid-rust-macos-arm64.tar.gz".to_string(),
-            "liquid-rust-macos-x86_64.tar.gz".to_string(),
-        ],
-        (AppId::LiquidRust, "macos", "x86_64") => vec![
-            "liquid-rust-macos-x86_64.tar.gz".to_string(),
-            "liquid-rust-macos-arm64.tar.gz".to_string(),
-        ],
         (AppId::Rssim, "linux", "x86_64") => {
             let tar = format!("rssim-{}-x86_64-linux.tar.gz", tag);
             let appimage = format!("Rusted_Space_Simulation-{}-x86_64.AppImage", ver);
@@ -130,6 +120,32 @@ pub fn candidate_asset_names(
         (AppId::Rssim, "windows", "x86_64" | "aarch64") => vec![
             format!("rssim-{}-x86_64-windows.zip", tag),
             "rssim.exe".to_string(),
+        ],
+        (AppId::Rssim, _, _) => Vec::new(),
+        (_, "linux", "x86_64" | "aarch64") => {
+            let tar = format!("{}-linux-{}.tar.gz", slug, arch);
+            if let Some(stem) = appimage_stem {
+                let appimage = format!("{}-{}-{}.AppImage", stem, ver, arch);
+                if prefer_appimage {
+                    vec![appimage, tar]
+                } else {
+                    vec![tar, appimage]
+                }
+            } else {
+                vec![tar]
+            }
+        }
+        (_, "windows", "x86_64" | "aarch64") => vec![
+            format!("{}-windows-x86_64.zip", slug),
+            format!("{}.exe", slug),
+        ],
+        (_, "macos", "aarch64") => vec![
+            format!("{}-macos-arm64.tar.gz", slug),
+            format!("{}-macos-x86_64.tar.gz", slug),
+        ],
+        (_, "macos", "x86_64") => vec![
+            format!("{}-macos-x86_64.tar.gz", slug),
+            format!("{}-macos-arm64.tar.gz", slug),
         ],
         _ => Vec::new(),
     }
@@ -512,5 +528,21 @@ deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef  rssim-v0.10.0-
             "rssim-v0.10.0-x86_64-windows.zip"
         );
         assert!(candidate_asset_names(AppId::Rssim, "v0.10.0", "macos", "aarch64", false).is_empty());
+        assert_eq!(
+            candidate_asset_names(AppId::RustedPhysics, "v0.4.0", "linux", "x86_64", false)[0],
+            "rusted-physics-linux-x86_64.tar.gz"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::RustedPhysics, "v0.4.0", "linux", "x86_64", true)[0],
+            "Rusted_Physics-0.4.0-x86_64.AppImage"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::LightLab, "v1.0.0", "linux", "x86_64", true)[0],
+            "LightLab-1.0.0-x86_64.AppImage"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::LightLab, "v1.0.0", "windows", "x86_64", false)[0],
+            "lightlab-windows-x86_64.zip"
+        );
     }
 }

@@ -5,22 +5,28 @@ use std::cmp::Ordering;
 pub enum AppId {
     LiquidRust,
     Rssim,
+    RustedPhysics,
+    LightLab,
 }
 
 impl AppId {
-    pub const ALL: [AppId; 2] = [AppId::LiquidRust, AppId::Rssim];
+    pub const ALL: [AppId; 4] = [
+        AppId::LiquidRust,
+        AppId::Rssim,
+        AppId::RustedPhysics,
+        AppId::LightLab,
+    ];
 
     pub fn slug(self) -> &'static str {
-        match self {
-            AppId::LiquidRust => "liquid-rust",
-            AppId::Rssim => "rssim",
-        }
+        self.meta().slug
     }
 
     pub fn meta(self) -> &'static AppMeta {
         match self {
             AppId::LiquidRust => &LIQUID_RUST_META,
             AppId::Rssim => &RSSIM_META,
+            AppId::RustedPhysics => &RUSTED_PHYSICS_META,
+            AppId::LightLab => &LIGHTLAB_META,
         }
     }
 }
@@ -38,6 +44,8 @@ pub struct AppMeta {
     pub engine_label: &'static str,
     pub description: &'static str,
     pub bin_name: &'static str,
+    pub win_exe_name: &'static str,
+    pub appimage_prefixes: &'static [&'static str],
     pub github_repo: &'static str,
     pub gitlab_project: &'static str,
     pub github_url: &'static str,
@@ -50,10 +58,7 @@ pub struct AppMeta {
 impl AppMeta {
     pub fn exe_name(&self) -> &'static str {
         if cfg!(windows) {
-            match self.id {
-                AppId::LiquidRust => "liquid-rust.exe",
-                AppId::Rssim => "rssim.exe",
-            }
+            self.win_exe_name
         } else {
             self.bin_name
         }
@@ -73,6 +78,8 @@ static LIQUID_RUST_META: AppMeta = AppMeta {
     engine_label: "PBF SPH · wgpu / OpenGL",
     description: "Real-time 2D and 3D Position-Based Fluids (PBF) SPH simulator with GPU compute shaders (wgpu), Marching-Cubes surface meshing, Beer-Lambert optics, interactive studio controls, and CLI MP4/PNG/OBJ/PLY export.",
     bin_name: "liquid-rust",
+    win_exe_name: "liquid-rust.exe",
+    appimage_prefixes: &[],
     github_repo: "polychroms/liquid-rust",
     gitlab_project: "polychroms%2Fliquid-rust",
     github_url: "https://github.com/polychroms/liquid-rust",
@@ -94,12 +101,60 @@ static RSSIM_META: AppMeta = AppMeta {
     engine_label: "Continuum · Vulkan 1.2 / Rayon",
     description: "2D Vulkan 1.2 SPIR-V and Rayon CPU continuum elasto-plastic shock, shaped-charge armor penetration, JWL reactive detonation, and self-gravitating planetary collision simulator with 34 calibrated materials and Blueprint CAD.",
     bin_name: "rssim",
+    win_exe_name: "rssim.exe",
+    appimage_prefixes: &["Rusted_Space_Simulation-"],
     github_repo: "polychroms/rusted-space-simulation",
     gitlab_project: "polychroms%2Frssim",
     github_url: "https://github.com/polychroms/rusted-space-simulation",
     gitlab_url: "https://gitlab.com/polychroms/rssim",
     icon_png: include_bytes!("../assets/rssim.png"),
     icon_svg: Some(include_bytes!("../assets/rssim.svg")),
+};
+
+static RUSTED_PHYSICS_META: AppMeta = AppMeta {
+    id: AppId::RustedPhysics,
+    index_label: "03",
+    slug: "rusted-physics",
+    title_prefix: "Rusted ",
+    title_accent: "Physics",
+    full_name: "Rusted Physics",
+    accent_rgb: [52, 211, 153],
+    tagline: "2D mechanics & free-body diagram studio",
+    subtitle: "Pulleys, springs, cables, inclined planes & CLI",
+    engine_label: "f64 XPBD · eframe / OpenGL",
+    description: "Modern 2D mechanics problem drawing, Free-Body Diagram studio, and headless simulation CLI in Rust (f64 sub-stepped XPBD) with 16 school physics presets, interactive telemetry, and textbook SVG/CSV export.",
+    bin_name: "rusted-physics",
+    win_exe_name: "rusted-physics.exe",
+    appimage_prefixes: &["Rusted_Physics-", "Plane-"],
+    github_repo: "polychroms/rusted-physics",
+    gitlab_project: "polychroms%2Frusted-physics",
+    github_url: "https://github.com/polychroms/rusted-physics",
+    gitlab_url: "https://gitlab.com/polychroms/rusted-physics",
+    icon_png: include_bytes!("../assets/rusted-physics.png"),
+    icon_svg: Some(include_bytes!("../assets/rusted-physics.svg")),
+};
+
+static LIGHTLAB_META: AppMeta = AppMeta {
+    id: AppId::LightLab,
+    index_label: "04",
+    slug: "lightlab",
+    title_prefix: "Light",
+    title_accent: "Lab",
+    full_name: "LightLab",
+    accent_rgb: [167, 139, 250],
+    tagline: "2D scientific ray-optics & polarization studio",
+    subtitle: "Sellmeier dispersion, Mueller-Stokes & ABCD solver",
+    engine_label: "f64 Optics · eframe / OpenGL",
+    description: "Precision 2D scientific optics studio and headless CLI with exact Sellmeier dispersion, conic and aspheric ray tracing, 4x4 Mueller-Stokes polarization, ABCD paraxial solver, lens optimizer, and SVG/PNG export.",
+    bin_name: "lightlab",
+    win_exe_name: "lightlab.exe",
+    appimage_prefixes: &["LightLab-"],
+    github_repo: "polychroms/lightlab",
+    gitlab_project: "polychroms%2Flightlab",
+    github_url: "https://github.com/polychroms/lightlab",
+    gitlab_url: "https://gitlab.com/polychroms/lightlab",
+    icon_png: include_bytes!("../assets/lightlab.png"),
+    icon_svg: Some(include_bytes!("../assets/lightlab.svg")),
 };
 
 pub fn normalize_version(tag: &str) -> String {

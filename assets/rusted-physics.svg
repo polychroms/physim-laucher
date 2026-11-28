@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1A2433"/>
+      <stop offset="100%" stop-color="#0D1420"/>
+    </linearGradient>
+    <linearGradient id="rust" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#C2410C"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0369A1"/>
+    </linearGradient>
+    <linearGradient id="ramp" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#273449"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded blueprint card with copper rim -->
+  <rect x="10" y="10" width="236" height="236" rx="48" fill="url(#bg)" stroke="#EA580C" stroke-width="5"/>
+  <rect x="18" y="18" width="220" height="220" rx="40" fill="none" stroke="#334155" stroke-width="2"/>
+
+  <!-- Blueprint grid -->
+  <g stroke="#223247" stroke-width="1.5">
+    <line x1="64" y1="26" x2="64" y2="230"/>
+    <line x1="128" y1="26" x2="128" y2="230"/>
+    <line x1="192" y1="26" x2="192" y2="230"/>
+    <line x1="26" y1="64" x2="230" y2="64"/>
+    <line x1="26" y1="128" x2="230" y2="128"/>
+    <line x1="26" y1="192" x2="230" y2="192"/>
+  </g>
+
+  <!-- Inclined plane wedge -->
+  <polygon points="34,206 196,206 196,108" fill="url(#ramp)" stroke="#CBD5E1" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Slope angle arc (alpha) -->
+  <path d="M 78,206 A 44,44 0 0 0 71,183" fill="none" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round"/>
+
+  <!-- Pulley wheel at apex -->
+  <circle cx="200" cy="96" r="20" fill="#334155" stroke="#FDBA74" stroke-width="4.5"/>
+  <circle cx="200" cy="96" r="12" fill="none" stroke="#94A3B8" stroke-width="2"/>
+  <line x1="200" y1="81" x2="200" y2="111" stroke="#CBD5E1" stroke-width="2.5"/>
+  <line x1="185" y1="96" x2="215" y2="96" stroke="#CBD5E1" stroke-width="2.5"/>
+  <circle cx="200" cy="96" r="5" fill="#F97316"/>
+
+  <!-- Cable from block over pulley to hanging mass -->
+  <line x1="140" y1="112" x2="191" y2="79" stroke="#F1F5F9" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="220" y1="96" x2="220" y2="152" stroke="#F1F5F9" stroke-width="4.5" stroke-linecap="round"/>
+
+  <!-- Hanging rust-orange weight -->
+  <rect x="204" y="152" width="32" height="36" rx="6" fill="url(#rust)" stroke="#FFEDD5" stroke-width="3.5"/>
+
+  <!-- Helical spring (resort) anchoring block along slope -->
+  <polyline points="54,173 65,166 61,153 77,161 73,146 89,154 85,139 97,145" fill="none" stroke="#FBBF24" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="54" cy="173" r="4" fill="#FBBF24"/>
+
+  <!-- Sliding block (explicit rotated polygon, zero SVG transform issues) -->
+  <polygon points="88,123 132,96 151,127 107,154" fill="url(#steel)" stroke="#E0F2FE" stroke-width="4.5" stroke-linejoin="round"/>
+
+  <!-- Weight vector G (crimson, straight down) -->
+  <line x1="119" y1="125" x2="119" y2="180" stroke="#EF4444" stroke-width="5.5" stroke-linecap="round"/>
+  <polygon points="119,193 109,175 129,175" fill="#EF4444"/>
+
+  <!-- Normal reaction vector N (emerald, perpendicular to 31 deg slope) -->
+  <line x1="119" y1="125" x2="91" y2="79" stroke="#22C55E" stroke-width="5.5" stroke-linecap="round"/>
+  <polygon points="84,67 102,78 85,88" fill="#22C55E"/>
+
+  <!-- Center of mass dot -->
+  <circle cx="119" cy="125" r="5" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+</svg>

@@ -104,11 +104,20 @@ pub fn parse_rssim_help_output(out: &str) -> Option<String> {
     }
 }
 
-pub fn parse_rssim_appimage_version(file_name: &str) -> Option<String> {
-    let stem = file_name.strip_prefix("Rusted_Space_Simulation-")?;
-    let ver = stem.split("-x86_64").next()?;
-    let clean = normalize_version(ver);
-    (!clean.is_empty()).then_some(clean)
+pub fn parse_appimage_version(file_name: &str, prefixes: &[&str]) -> Option<String> {
+    for prefix in prefixes {
+        if let Some(rest) = file_name.strip_prefix(prefix) {
+            let ver = rest
+                .split("-x86_64")
+                .next()
+                .and_then(|s| s.split("-aarch64").next())?;
+            let clean = normalize_version(ver);
+            if !clean.is_empty() {
+                return Some(clean);
+            }
+        }
+    }
+    None
 }
 
 fn run_capture_with_timeout(path: &Path, arg: &str, timeout: Duration) -> Option<String> {
@@ -139,26 +148,26 @@ fn run_capture_with_timeout(path: &Path, arg: &str, timeout: Duration) -> Option
     }
 }
 
-fn probe_version(id: AppId, path: &Path, kind: InstallKind) -> String {
-    if id == AppId::Rssim && kind == InstallKind::AppImage {
+fn probe_version(meta: &AppMeta, path: &Path, kind: InstallKind) -> String {
+    if kind == InstallKind::AppImage && !meta.appimage_prefixes.is_empty() {
         if let Some(name) = path.file_name().and_then(|s| s.to_str()) {
-            if let Some(ver) = parse_rssim_appimage_version(name) {
+            if let Some(ver) = parse_appimage_version(name, meta.appimage_prefixes) {
                 return ver;
             }
         }
     }
-    match id {
-        AppId::LiquidRust => {
-            if let Some(out) = run_capture_with_timeout(path, "--version", Duration::from_secs(2)) {
-                if let Some(ver) = parse_liquid_rust_version_output(&out) {
-                    return ver;
-                }
-            }
-        }
+    match meta.id {
         AppId::Rssim => {
             // rssim exits cleanly on --help (does not accept --version without starting GUI).
             if let Some(out) = run_capture_with_timeout(path, "--help", Duration::from_secs(2)) {
                 if let Some(ver) = parse_rssim_help_output(&out) {
+                    return ver;
+                }
+            }
+        }
+        AppId::LiquidRust | AppId::RustedPhysics | AppId::LightLab => {
+            if let Some(out) = run_capture_with_timeout(path, "--version", Duration::from_secs(2)) {
+                if let Some(ver) = parse_liquid_rust_version_output(&out) {
                     return ver;
                 }
             }
@@ -168,7 +177,7 @@ fn probe_version(id: AppId, path: &Path, kind: InstallKind) -> String {
 }
 
 #[cfg(target_os = "linux")]
-fn find_rssim_appimages(dir: &Path) -> Vec<(String, PathBuf)> {
+fn find_appimages(dir: &Path, prefixes: &[&str]) -> Vec<(String, PathBuf)> {
     let Ok(entries) = fs::read_dir(dir) else {
         return Vec::new();
     };
@@ -181,9 +190,10 @@ fn find_rssim_appimages(dir: &Path) -> Vec<(String, PathBuf)> {
         let Some(name) = p.file_name().and_then(|s| s.to_str()) else {
             continue;
         };
-        if name.starts_with("Rusted_Space_Simulation-") && name.ends_with(".AppImage") {
-            let ver = parse_rssim_appimage_version(name).unwrap_or_default();
-            found.push((ver, p));
+        if name.ends_with(".AppImage") {
+            if let Some(ver) = parse_appimage_version(name, prefixes) {
+                found.push((ver, p));
+            }
         }
     }
     found.sort_by(|a, b| compare_versions(&b.0, &a.0));
@@ -235,9 +245,9 @@ pub fn detect_app(meta: &AppMeta, state: &mut LauncherState) -> Option<DetectedI
         candidates.push((dir.join(exe_name), InstallKind::Binary));
     }
     #[cfg(target_os = "linux")]
-    if meta.id == AppId::Rssim {
+    if !meta.appimage_prefixes.is_empty() {
         for dir in [home.join("Applications"), home.join("bin")] {
-            for (_, p) in find_rssim_appimages(&dir) {
+            for (_, p) in find_appimages(&dir, meta.appimage_prefixes) {
                 candidates.push((p, InstallKind::AppImage));
             }
         }
@@ -271,7 +281,7 @@ pub fn detect_app(meta: &AppMeta, state: &mut LauncherState) -> Option<DetectedI
             (rec.version, rec.sha256_verified)
         }
         old_rec => {
-            let version = probe_version(meta.id, &primary_path, primary_kind);
+            let version = probe_version(meta, &primary_path, primary_kind);
             let managed_files = old_rec
                 .as_ref()
                 .filter(|r| r.path == primary_path)
@@ -581,11 +591,20 @@ fn install_desktop_entries(
                 managed.push(path_2d);
             }
         }
-        AppId::Rssim => {
-            let desktop = format!(
-                "[Desktop Entry]\nType=Application\nName=Rusted Space Simulation\nGenericName=Shock & Continuum Physics Simulator\nComment=Vulkan GPU Continuum Elasto-Plastic & Reactive Shock Physics Simulator\nExec={exec}\nIcon=rssim\nStartupWMClass=rssim\nCategories=Science;Physics;Simulation;\nTerminal=false\nX-Physim-Launcher-Managed=true\n"
-            );
-            let path = apps_dir.join("rssim.desktop");
+        AppId::Rssim | AppId::RustedPhysics | AppId::LightLab => {
+            let desktop = match meta.id {
+                AppId::Rssim => format!(
+                    "[Desktop Entry]\nType=Application\nName=Rusted Space Simulation\nGenericName=Shock & Continuum Physics Simulator\nComment=Vulkan GPU Continuum Elasto-Plastic & Reactive Shock Physics Simulator\nExec={exec}\nIcon=rssim\nStartupWMClass=rssim\nCategories=Science;Physics;Simulation;\nTerminal=false\nX-Physim-Launcher-Managed=true\n"
+                ),
+                AppId::RustedPhysics => format!(
+                    "[Desktop Entry]\nType=Application\nName=Rusted Physics\nGenericName=2D School Physics Simulator\nComment=Modern 2D physics simulation studio and CLI with bodies, forces, springs, cables, pulleys, motors, and buoyancy\nExec={exec} %F\nIcon=rusted-physics\nTerminal=false\nStartupNotify=true\nStartupWMClass=rusted-physics\nCategories=Science;Physics;\nKeywords=physics;simulation;mechanics;forces;springs;cables;pulleys;buoyancy;rusted-physics;\nX-Physim-Launcher-Managed=true\n"
+                ),
+                AppId::LightLab => format!(
+                    "[Desktop Entry]\nType=Application\nName=LightLab\nGenericName=Scientific Optics Simulator\nComment=Precision 2D optical bench with Sellmeier dispersion, Fresnel polarization, ABCD paraxial analysis, and wavefront OPD diagnostics\nExec={exec}\nIcon=lightlab\nTerminal=false\nStartupNotify=true\nStartupWMClass=lightlab\nCategories=Science;Physics;\nKeywords=optics;light;lens;mirror;prism;refraction;raytracing;physics;sellmeier;fresnel;\nX-Physim-Launcher-Managed=true\n"
+                ),
+                AppId::LiquidRust => unreachable!(),
+            };
+            let path = apps_dir.join(format!("{}.desktop", meta.slug));
             if write_atomic_file(&path, desktop.as_bytes(), 0o644).is_ok() {
                 managed.push(path);
             }
@@ -659,8 +678,8 @@ fn install_desktop_entries(
                 managed.push(lnk2d);
             }
         }
-        AppId::Rssim => {
-            let lnk = start_dir.join("Rusted Space Simulation.lnk");
+        AppId::Rssim | AppId::RustedPhysics | AppId::LightLab => {
+            let lnk = start_dir.join(format!("{}.lnk", meta.full_name));
             if create_windows_shortcut(&lnk, bin_path, "") {
                 managed.push(lnk);
             }
@@ -869,9 +888,28 @@ mod tests {
             Some("0.10.0")
         );
         assert_eq!(
-            parse_rssim_appimage_version("Rusted_Space_Simulation-0.10.0-x86_64.AppImage")
-                .as_deref(),
+            parse_appimage_version(
+                "Rusted_Space_Simulation-0.10.0-x86_64.AppImage",
+                &["Rusted_Space_Simulation-"]
+            )
+            .as_deref(),
             Some("0.10.0")
+        );
+        assert_eq!(
+            parse_appimage_version(
+                "LightLab-1.0.0-x86_64_6babb4e73318a44c6be660ee4dde2e9b.AppImage",
+                &["LightLab-"]
+            )
+            .as_deref(),
+            Some("1.0.0")
+        );
+        assert_eq!(
+            parse_appimage_version(
+                "Rusted_Physics-0.4.0-aarch64.AppImage",
+                &["Rusted_Physics-", "Plane-"]
+            )
+            .as_deref(),
+            Some("0.4.0")
         );
     }
 
