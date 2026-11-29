@@ -17,7 +17,7 @@ use std::cmp::Ordering;
 fn print_help() {
     println!(
         "physim-launcher {}
-Desktop launcher and updater for PolyChroms physics simulators (liquid-rust, rssim, rusted-physics, lightlab)
+Desktop launcher and updater for PolyChroms physics simulators (liquid-rust, rssim, rusted-physics, lightlab, particlelab)
 
 USAGE:
     physim-launcher            Launch graphical launcher UI

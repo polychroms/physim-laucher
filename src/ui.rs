@@ -864,13 +864,17 @@ impl LauncherApp {
                         {
                             open_url_or_folder(meta.github_url);
                         }
-                        if ui
-                            .add(egui::Button::new(
-                                RichText::new("GITLAB ↗")
-                                    .font(FontId::new(10.0, FontFamily::Monospace))
-                                    .color(pal.muted),
-                            ).frame(false))
-                            .clicked()
+                        if !meta.gitlab_url.is_empty()
+                            && ui
+                                .add(
+                                    egui::Button::new(
+                                        RichText::new("GITLAB ↗")
+                                            .font(FontId::new(10.0, FontFamily::Monospace))
+                                            .color(pal.muted),
+                                    )
+                                    .frame(false),
+                                )
+                                .clicked()
                         {
                             open_url_or_folder(meta.gitlab_url);
                         }

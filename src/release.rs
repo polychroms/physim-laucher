@@ -104,6 +104,7 @@ pub fn candidate_asset_names(
         AppId::Rssim => Some("Rusted_Space_Simulation"),
         AppId::RustedPhysics => Some("Rusted_Physics"),
         AppId::LightLab => Some("LightLab"),
+        AppId::ParticleLab => Some("ParticleLab"),
         AppId::LiquidRust => None,
     };
 
@@ -406,6 +407,9 @@ pub fn fetch_latest_release(meta: &AppMeta, prefer_appimage: bool) -> Result<Rel
         Ok(rel) => Ok(rel),
         Err(api_err) => match fetch_from_github_redirect(meta, prefer_appimage) {
             Ok(rel) => Ok(rel),
+            Err(redir_err) if meta.gitlab_project.is_empty() => {
+                Err(format!("{}; {}", api_err, redir_err))
+            }
             Err(redir_err) => fetch_from_gitlab_api(meta, prefer_appimage)
                 .map_err(|gl_err| format!("{}; {}; {}", api_err, redir_err, gl_err)),
         },
@@ -543,6 +547,18 @@ deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef  rssim-v0.10.0-
         assert_eq!(
             candidate_asset_names(AppId::LightLab, "v1.0.0", "windows", "x86_64", false)[0],
             "lightlab-windows-x86_64.zip"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::ParticleLab, "v1.0.0", "linux", "x86_64", false)[0],
+            "particlelab-linux-x86_64.tar.gz"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::ParticleLab, "v1.0.0", "linux", "x86_64", true)[0],
+            "ParticleLab-1.0.0-x86_64.AppImage"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::ParticleLab, "v1.0.0", "macos", "aarch64", false)[1],
+            "particlelab-macos-x86_64.tar.gz"
         );
     }
 }

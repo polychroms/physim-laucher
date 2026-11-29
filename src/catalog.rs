@@ -7,14 +7,16 @@ pub enum AppId {
     Rssim,
     RustedPhysics,
     LightLab,
+    ParticleLab,
 }
 
 impl AppId {
-    pub const ALL: [AppId; 4] = [
+    pub const ALL: [AppId; 5] = [
         AppId::LiquidRust,
         AppId::Rssim,
         AppId::RustedPhysics,
         AppId::LightLab,
+        AppId::ParticleLab,
     ];
 
     pub fn slug(self) -> &'static str {
@@ -27,6 +29,7 @@ impl AppId {
             AppId::Rssim => &RSSIM_META,
             AppId::RustedPhysics => &RUSTED_PHYSICS_META,
             AppId::LightLab => &LIGHTLAB_META,
+            AppId::ParticleLab => &PARTICLELAB_META,
         }
     }
 }
@@ -155,6 +158,29 @@ static LIGHTLAB_META: AppMeta = AppMeta {
     gitlab_url: "https://gitlab.com/polychroms/lightlab",
     icon_png: include_bytes!("../assets/lightlab.png"),
     icon_svg: Some(include_bytes!("../assets/lightlab.svg")),
+};
+
+static PARTICLELAB_META: AppMeta = AppMeta {
+    id: AppId::ParticleLab,
+    index_label: "05",
+    slug: "particlelab",
+    title_prefix: "Particle",
+    title_accent: "Lab",
+    full_name: "ParticleLab",
+    accent_rgb: [244, 114, 182],
+    tagline: "3D quantum, trap, collider & kinetic gas studio",
+    subtitle: "Wavefunctions, Boris traps, Standard Model & CLI",
+    engine_label: "f64 Quantum/3D · OpenGL 3.3",
+    description: "3D Quantum Wavefunction, Crank-Nicolson barrier tunneling, relativistic Boris particle traps, Standard Model collider events, and 3D kinetic gas studio in Rust with volumetric/ray-sphere rendering and headless CLI.",
+    bin_name: "particlelab",
+    win_exe_name: "particlelab.exe",
+    appimage_prefixes: &["ParticleLab-"],
+    github_repo: "polychroms/particlelab",
+    gitlab_project: "",
+    github_url: "https://github.com/polychroms/particlelab",
+    gitlab_url: "",
+    icon_png: include_bytes!("../assets/particlelab.png"),
+    icon_svg: Some(include_bytes!("../assets/particlelab.svg")),
 };
 
 pub fn normalize_version(tag: &str) -> String {

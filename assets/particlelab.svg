@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#142136"/>
+      <stop offset="55%" stop-color="#0a101d"/>
+      <stop offset="100%" stop-color="#050811"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#f43f5e"/>
+    </linearGradient>
+    <radialGradient id="cloudGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.46"/>
+      <stop offset="55%" stop-color="#8b5cf6" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#0a101d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lobeCyan" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="orbitCyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0.28"/>
+    </linearGradient>
+    <linearGradient id="orbitRose" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fda4af"/>
+      <stop offset="100%" stop-color="#e11d48" stop-opacity="0.28"/>
+    </linearGradient>
+    <radialGradient id="vertexCore" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Rounded Obsidian Glass Studio Badge -->
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#bg)" stroke="url(#rim)" stroke-width="5"/>
+  <rect x="14" y="14" width="228" height="228" rx="46" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1.5"/>
+
+  <!-- Subtle CERN Calorimeter Barrel Reticle -->
+  <circle cx="128" cy="128" r="94" fill="none" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 6" opacity="0.26"/>
+  <circle cx="128" cy="128" r="64" fill="none" stroke="#a78bfa" stroke-width="1.0" opacity="0.18"/>
+  <line x1="24" y1="128" x2="232" y2="128" stroke="#38bdf8" stroke-width="1" opacity="0.16"/>
+  <line x1="128" y1="24" x2="128" y2="232" stroke="#38bdf8" stroke-width="1" opacity="0.16"/>
+
+  <!-- Soft Volumetric Probability Cloud Halo -->
+  <circle cx="128" cy="128" r="82" fill="url(#cloudGlow)"/>
+
+  <!-- Quantum 3dz2 Probability Lobes -->
+  <path d="M 128 122 C 102 94, 94 46, 128 40 C 162 46, 154 94, 128 122 Z" fill="url(#lobeCyan)" opacity="0.86"/>
+  <path d="M 128 134 C 102 162, 94 210, 128 216 C 162 210, 154 162, 128 134 Z" fill="url(#lobeCyan)" opacity="0.86"/>
+
+  <!-- Relativistic Tilted Synchrotron / Trap Orbits -->
+  <g transform="rotate(-32 128 128)">
+    <ellipse cx="128" cy="128" rx="92" ry="34" fill="none" stroke="url(#orbitCyan)" stroke-width="4.2"/>
+  </g>
+  <g transform="rotate(32 128 128)">
+    <ellipse cx="128" cy="128" rx="92" ry="34" fill="none" stroke="url(#orbitRose)" stroke-width="4.2"/>
+  </g>
+
+  <!-- Curved Magnetic Detector Collision Tracks (e-, e+, photon) -->
+  <path d="M 128 128 Q 168 112, 198 62" fill="none" stroke="#34d399" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M 128 128 Q 88 144, 58 194" fill="none" stroke="#f472b6" stroke-width="3.6" stroke-linecap="round"/>
+  <line x1="128" y1="128" x2="210" y2="156" stroke="#fbbf24" stroke-width="2.8" stroke-dasharray="5 5" stroke-linecap="round"/>
+
+  <!-- Orbiting Particles (Electron, Positron/Quark, Boson) -->
+  <circle cx="52" cy="82" r="7.5" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/>
+  <circle cx="204" cy="82" r="7.5" fill="#fb7185" stroke="#ffe4e6" stroke-width="2"/>
+  <circle cx="198" cy="62" r="5.5" fill="#34d399" stroke="#ecfdf5" stroke-width="1.8"/>
+
+  <!-- Central High-Energy Collision Vertex Starburst -->
+  <circle cx="128" cy="128" r="22" fill="url(#vertexCore)"/>
+  <circle cx="128" cy="128" r="7.5" fill="#ffffff" stroke="#fde047" stroke-width="2.5"/>
+</svg>

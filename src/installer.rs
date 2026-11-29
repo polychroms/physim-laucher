@@ -165,7 +165,7 @@ fn probe_version(meta: &AppMeta, path: &Path, kind: InstallKind) -> String {
                 }
             }
         }
-        AppId::LiquidRust | AppId::RustedPhysics | AppId::LightLab => {
+        AppId::LiquidRust | AppId::RustedPhysics | AppId::LightLab | AppId::ParticleLab => {
             if let Some(out) = run_capture_with_timeout(path, "--version", Duration::from_secs(2)) {
                 if let Some(ver) = parse_liquid_rust_version_output(&out) {
                     return ver;
@@ -591,7 +591,7 @@ fn install_desktop_entries(
                 managed.push(path_2d);
             }
         }
-        AppId::Rssim | AppId::RustedPhysics | AppId::LightLab => {
+        AppId::Rssim | AppId::RustedPhysics | AppId::LightLab | AppId::ParticleLab => {
             let desktop = match meta.id {
                 AppId::Rssim => format!(
                     "[Desktop Entry]\nType=Application\nName=Rusted Space Simulation\nGenericName=Shock & Continuum Physics Simulator\nComment=Vulkan GPU Continuum Elasto-Plastic & Reactive Shock Physics Simulator\nExec={exec}\nIcon=rssim\nStartupWMClass=rssim\nCategories=Science;Physics;Simulation;\nTerminal=false\nX-Physim-Launcher-Managed=true\n"
@@ -601,6 +601,9 @@ fn install_desktop_entries(
                 ),
                 AppId::LightLab => format!(
                     "[Desktop Entry]\nType=Application\nName=LightLab\nGenericName=Scientific Optics Simulator\nComment=Precision 2D optical bench with Sellmeier dispersion, Fresnel polarization, ABCD paraxial analysis, and wavefront OPD diagnostics\nExec={exec}\nIcon=lightlab\nTerminal=false\nStartupNotify=true\nStartupWMClass=lightlab\nCategories=Science;Physics;\nKeywords=optics;light;lens;mirror;prism;refraction;raytracing;physics;sellmeier;fresnel;\nX-Physim-Launcher-Managed=true\n"
+                ),
+                AppId::ParticleLab => format!(
+                    "[Desktop Entry]\nType=Application\nName=ParticleLab\nGenericName=3D Particle & Quantum Physics Studio\nComment=3D quantum wavefunctions, relativistic particle traps, Standard Model collider events, and kinetic gas studio\nExec={exec}\nIcon=particlelab\nTerminal=false\nStartupNotify=true\nStartupWMClass=particlelab\nCategories=Science;Physics;\nKeywords=particle;quantum;orbital;wavefunction;tunneling;collider;higgs;relativity;cyclotron;tokamak;physics;\nX-Physim-Launcher-Managed=true\n"
                 ),
                 AppId::LiquidRust => unreachable!(),
             };
@@ -678,7 +681,7 @@ fn install_desktop_entries(
                 managed.push(lnk2d);
             }
         }
-        AppId::Rssim | AppId::RustedPhysics | AppId::LightLab => {
+        AppId::Rssim | AppId::RustedPhysics | AppId::LightLab | AppId::ParticleLab => {
             let lnk = start_dir.join(format!("{}.lnk", meta.full_name));
             if create_windows_shortcut(&lnk, bin_path, "") {
                 managed.push(lnk);
@@ -910,6 +913,14 @@ mod tests {
             )
             .as_deref(),
             Some("0.4.0")
+        );
+        assert_eq!(
+            parse_appimage_version(
+                "ParticleLab-1.0.0-x86_64.AppImage",
+                &["ParticleLab-"]
+            )
+            .as_deref(),
+            Some("1.0.0")
         );
     }
 
