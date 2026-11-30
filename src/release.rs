@@ -6,6 +6,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 const USER_AGENT: &str = concat!("PhysimLauncher/", env!("CARGO_PKG_VERSION"));
+pub const LAUNCHER_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const LAUNCHER_GITHUB_REPO: &str = "polychroms/physim-laucher";
 
 #[derive(Clone, Debug)]
 pub struct ReleaseInfo {
@@ -44,40 +46,6 @@ struct GithubRelease {
     assets: Vec<GithubAsset>,
 }
 
-#[derive(Deserialize)]
-struct GitlabAssetLink {
-    name: String,
-    url: String,
-    #[serde(default)]
-    direct_asset_url: String,
-}
-
-#[derive(Deserialize)]
-struct GitlabAssets {
-    #[serde(default)]
-    links: Vec<GitlabAssetLink>,
-}
-
-#[derive(Deserialize)]
-struct GitlabLinks {
-    #[serde(rename = "self", default)]
-    self_url: String,
-}
-
-#[derive(Deserialize)]
-struct GitlabRelease {
-    tag_name: String,
-    #[serde(default)]
-    name: String,
-    #[serde(default)]
-    description: String,
-    #[serde(default)]
-    released_at: String,
-    #[serde(default)]
-    _links: Option<GitlabLinks>,
-    assets: GitlabAssets,
-}
-
 fn host_os() -> &'static str {
     std::env::consts::OS
 }
@@ -105,6 +73,8 @@ pub fn candidate_asset_names(
         AppId::RustedPhysics => Some("Rusted_Physics"),
         AppId::LightLab => Some("LightLab"),
         AppId::ParticleLab => Some("ParticleLab"),
+        AppId::TesserCalc => Some("TesserCalc"),
+        AppId::TextileRust => Some("Textile_Rust"),
         AppId::LiquidRust => None,
     };
 
@@ -190,10 +160,52 @@ fn fetch_sha256_for_asset(url: &str, asset_name: &str) -> Option<String> {
     parse_sha256sums(&body, asset_name)
 }
 
-fn fetch_from_github_api(meta: &AppMeta, prefer_appimage: bool) -> Result<ReleaseInfo, String> {
+struct ReleaseTarget<'a> {
+    slug: &'a str,
+    full_name: &'a str,
+    github_repo: &'a str,
+}
+
+pub fn launcher_candidate_assets(
+    tag_name: &str,
+    os: &str,
+    arch: &str,
+    prefer_appimage: bool,
+) -> Vec<String> {
+    let ver = normalize_version(tag_name);
+    match (os, arch) {
+        ("linux", "x86_64" | "aarch64") => {
+            let appimage = format!("Physim_Launcher-{}-{}.AppImage", ver, arch);
+            let tar = format!("physim-launcher-linux-{}.tar.gz", arch);
+            if prefer_appimage {
+                vec![appimage, tar]
+            } else {
+                vec![tar, appimage]
+            }
+        }
+        ("windows", "x86_64" | "aarch64") => vec![
+            "physim-launcher-windows-x86_64.zip".to_string(),
+            "physim-launcher.exe".to_string(),
+        ],
+        ("macos", "aarch64") => vec![
+            "physim-launcher-macos-arm64.tar.gz".to_string(),
+            "physim-launcher-macos-x86_64.tar.gz".to_string(),
+        ],
+        ("macos", "x86_64") => vec![
+            "physim-launcher-macos-x86_64.tar.gz".to_string(),
+            "physim-launcher-macos-arm64.tar.gz".to_string(),
+        ],
+        _ => Vec::new(),
+    }
+}
+
+fn fetch_from_github_api(
+    target: &ReleaseTarget<'_>,
+    candidates_fn: &dyn Fn(&str, &str, &str) -> Vec<String>,
+) -> Result<ReleaseInfo, String> {
     let api_url = format!(
         "https://api.github.com/repos/{}/releases/latest",
-        meta.github_repo
+        target.github_repo
     );
     let resp = http_agent(20)
         .get(&api_url)
@@ -207,14 +219,14 @@ fn fetch_from_github_api(meta: &AppMeta, prefer_appimage: bool) -> Result<Releas
         serde_json::from_str(&body).map_err(|e| format!("Invalid GitHub JSON: {}", e))?;
 
     let (os, arch) = (host_os(), host_arch());
-    let candidates = candidate_asset_names(meta.id, &rel.tag_name, os, arch, prefer_appimage);
+    let candidates = candidates_fn(&rel.tag_name, os, arch);
     let asset = candidates
         .iter()
         .find_map(|want| rel.assets.iter().find(|a| a.name.eq_ignore_ascii_case(want)))
         .ok_or_else(|| {
             format!(
                 "No {} {} release asset in {} ({})",
-                os, arch, meta.slug, rel.tag_name
+                os, arch, target.slug, rel.tag_name
             )
         })?;
 
@@ -226,7 +238,7 @@ fn fetch_from_github_api(meta: &AppMeta, prefer_appimage: bool) -> Result<Releas
 
     let version = normalize_version(&rel.tag_name);
     let title = if rel.name.trim().is_empty() {
-        format!("{} {}", meta.full_name, rel.tag_name)
+        format!("{} {}", target.full_name, rel.tag_name)
     } else {
         rel.name.trim().to_string()
     };
@@ -247,10 +259,10 @@ fn fetch_from_github_api(meta: &AppMeta, prefer_appimage: bool) -> Result<Releas
 }
 
 fn fetch_from_github_redirect(
-    meta: &AppMeta,
-    prefer_appimage: bool,
+    target: &ReleaseTarget<'_>,
+    candidates_fn: &dyn Fn(&str, &str, &str) -> Vec<String>,
 ) -> Result<ReleaseInfo, String> {
-    let latest_url = format!("https://github.com/{}/releases/latest", meta.github_repo);
+    let latest_url = format!("https://github.com/{}/releases/latest", target.github_repo);
     let agent = ureq::AgentBuilder::new()
         .redirects(0)
         .timeout_connect(Duration::from_secs(10))
@@ -267,15 +279,15 @@ fn fetch_from_github_redirect(
     let tag_name = location
         .rsplit('/')
         .next()
-        .filter(|s| !s.is_empty())
+        .filter(|s| !s.is_empty() && *s != "releases")
         .ok_or_else(|| format!("Unexpected redirect URL: {}", location))?
         .to_string();
 
     let (os, arch) = (host_os(), host_arch());
-    let candidates = candidate_asset_names(meta.id, &tag_name, os, arch, prefer_appimage);
+    let candidates = candidates_fn(&tag_name, os, arch);
     let base_dl = format!(
         "https://github.com/{}/releases/download/{}",
-        meta.github_repo, tag_name
+        target.github_repo, tag_name
     );
 
     let probe_agent = http_agent(15);
@@ -303,12 +315,12 @@ fn fetch_from_github_redirect(
 
     Ok(ReleaseInfo {
         version: normalize_version(&tag_name),
-        title: format!("{} {}", meta.full_name, tag_name),
+        title: format!("{} {}", target.full_name, tag_name),
         notes: String::new(),
         published_at: String::new(),
         html_url: format!(
             "https://github.com/{}/releases/tag/{}",
-            meta.github_repo, tag_name
+            target.github_repo, tag_name
         ),
         tag_name,
         asset_name,
@@ -319,101 +331,37 @@ fn fetch_from_github_redirect(
     })
 }
 
-fn fetch_from_gitlab_api(meta: &AppMeta, prefer_appimage: bool) -> Result<ReleaseInfo, String> {
-    let api_url = format!(
-        "https://gitlab.com/api/v4/projects/{}/releases",
-        meta.gitlab_project
-    );
-    let resp = http_agent(20)
-        .get(&api_url)
-        .call()
-        .map_err(|e| format!("GitLab API failed: {}", e))?;
-    let body = resp
-        .into_string()
-        .map_err(|e| format!("Invalid GitLab response: {}", e))?;
-    let releases: Vec<GitlabRelease> =
-        serde_json::from_str(&body).map_err(|e| format!("Invalid GitLab JSON: {}", e))?;
-    let rel = releases
-        .into_iter()
-        .next()
-        .ok_or_else(|| format!("No GitLab releases published for {}", meta.slug))?;
-
-    let (os, arch) = (host_os(), host_arch());
-    let candidates = candidate_asset_names(meta.id, &rel.tag_name, os, arch, prefer_appimage);
-    let asset = candidates
-        .iter()
-        .find_map(|want| {
-            rel.assets
-                .links
-                .iter()
-                .find(|a| a.name.eq_ignore_ascii_case(want))
-        })
-        .ok_or_else(|| {
-            format!(
-                "No {} {} release asset on GitLab ({})",
-                os, arch, rel.tag_name
-            )
-        })?;
-
-    let dl_url = if asset.direct_asset_url.is_empty() {
-        asset.url.clone()
-    } else {
-        asset.direct_asset_url.clone()
-    };
-
-    let expected_sha256 = rel
-        .assets
-        .links
-        .iter()
-        .find(|a| a.name.eq_ignore_ascii_case("SHA256SUMS.txt"))
-        .and_then(|sum| {
-            let sum_url = if sum.direct_asset_url.is_empty() {
-                &sum.url
-            } else {
-                &sum.direct_asset_url
-            };
-            fetch_sha256_for_asset(sum_url, &asset.name)
-        });
-
-    let html_url = rel
-        ._links
-        .and_then(|l| (!l.self_url.is_empty()).then_some(l.self_url))
-        .unwrap_or_else(|| format!("{}/-/releases/{}", meta.gitlab_url, rel.tag_name));
-
-    let version = normalize_version(&rel.tag_name);
-    let title = if rel.name.trim().is_empty() {
-        format!("{} {}", meta.full_name, rel.tag_name)
-    } else {
-        rel.name.trim().to_string()
-    };
-
-    Ok(ReleaseInfo {
-        tag_name: rel.tag_name,
-        version,
-        title,
-        notes: rel.description.trim().to_string(),
-        published_at: rel.released_at,
-        html_url,
-        asset_name: asset.name.clone(),
-        download_url: dl_url,
-        asset_size: 0,
-        expected_sha256,
-        source_label: "GitLab".to_string(),
-    })
+fn fetch_latest_for_target(
+    target: &ReleaseTarget<'_>,
+    candidates_fn: &dyn Fn(&str, &str, &str) -> Vec<String>,
+) -> Result<ReleaseInfo, String> {
+    match fetch_from_github_api(target, candidates_fn) {
+        Ok(rel) => Ok(rel),
+        Err(api_err) => fetch_from_github_redirect(target, candidates_fn)
+            .map_err(|redir_err| format!("{}; {}", api_err, redir_err)),
+    }
 }
 
 pub fn fetch_latest_release(meta: &AppMeta, prefer_appimage: bool) -> Result<ReleaseInfo, String> {
-    match fetch_from_github_api(meta, prefer_appimage) {
-        Ok(rel) => Ok(rel),
-        Err(api_err) => match fetch_from_github_redirect(meta, prefer_appimage) {
-            Ok(rel) => Ok(rel),
-            Err(redir_err) if meta.gitlab_project.is_empty() => {
-                Err(format!("{}; {}", api_err, redir_err))
-            }
-            Err(redir_err) => fetch_from_gitlab_api(meta, prefer_appimage)
-                .map_err(|gl_err| format!("{}; {}; {}", api_err, redir_err, gl_err)),
-        },
-    }
+    let target = ReleaseTarget {
+        slug: meta.slug,
+        full_name: meta.full_name,
+        github_repo: meta.github_repo,
+    };
+    fetch_latest_for_target(&target, &|tag, os, arch| {
+        candidate_asset_names(meta.id, tag, os, arch, prefer_appimage)
+    })
+}
+
+pub fn fetch_launcher_release(prefer_appimage: bool) -> Result<ReleaseInfo, String> {
+    let target = ReleaseTarget {
+        slug: "physim-launcher",
+        full_name: "Physim Launcher",
+        github_repo: LAUNCHER_GITHUB_REPO,
+    };
+    fetch_latest_for_target(&target, &|tag, os, arch| {
+        launcher_candidate_assets(tag, os, arch, prefer_appimage)
+    })
 }
 
 pub fn sha256_hex(bytes: &[u8]) -> String {
@@ -559,6 +507,54 @@ deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef  rssim-v0.10.0-
         assert_eq!(
             candidate_asset_names(AppId::ParticleLab, "v1.0.0", "macos", "aarch64", false)[1],
             "particlelab-macos-x86_64.tar.gz"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::TesserCalc, "v1.0.0", "linux", "x86_64", false)[0],
+            "tessercalc-linux-x86_64.tar.gz"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::TesserCalc, "v1.0.0", "linux", "x86_64", true)[0],
+            "TesserCalc-1.0.0-x86_64.AppImage"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::TesserCalc, "v1.0.0", "windows", "x86_64", false)[0],
+            "tessercalc-windows-x86_64.zip"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::TesserCalc, "v1.0.0", "macos", "aarch64", false)[0],
+            "tessercalc-macos-arm64.tar.gz"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::TextileRust, "v0.1.0", "linux", "x86_64", false)[0],
+            "textile-rust-linux-x86_64.tar.gz"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::TextileRust, "v0.1.0", "linux", "x86_64", true)[0],
+            "Textile_Rust-0.1.0-x86_64.AppImage"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::TextileRust, "v0.1.0", "windows", "x86_64", false)[0],
+            "textile-rust-windows-x86_64.zip"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::TextileRust, "v0.1.0", "macos", "aarch64", false)[0],
+            "textile-rust-macos-arm64.tar.gz"
+        );
+        assert_eq!(
+            launcher_candidate_assets("v0.4.0", "linux", "x86_64", true)[0],
+            "Physim_Launcher-0.4.0-x86_64.AppImage"
+        );
+        assert_eq!(
+            launcher_candidate_assets("v0.4.0", "linux", "x86_64", false)[0],
+            "physim-launcher-linux-x86_64.tar.gz"
+        );
+        assert_eq!(
+            launcher_candidate_assets("v0.4.0", "windows", "x86_64", false)[0],
+            "physim-launcher-windows-x86_64.zip"
+        );
+        assert_eq!(
+            launcher_candidate_assets("v0.4.0", "macos", "aarch64", false)[0],
+            "physim-launcher-macos-arm64.tar.gz"
         );
     }
 }

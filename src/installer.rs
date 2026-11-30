@@ -165,7 +165,12 @@ fn probe_version(meta: &AppMeta, path: &Path, kind: InstallKind) -> String {
                 }
             }
         }
-        AppId::LiquidRust | AppId::RustedPhysics | AppId::LightLab | AppId::ParticleLab => {
+        AppId::LiquidRust
+        | AppId::RustedPhysics
+        | AppId::LightLab
+        | AppId::ParticleLab
+        | AppId::TesserCalc
+        | AppId::TextileRust => {
             if let Some(out) = run_capture_with_timeout(path, "--version", Duration::from_secs(2)) {
                 if let Some(ver) = parse_liquid_rust_version_output(&out) {
                     return ver;
@@ -324,8 +329,18 @@ fn extract_payload(
     asset_name: &str,
     raw_bytes: &[u8],
 ) -> Result<ExtractedPayload, String> {
+    extract_payload_named(meta.slug, meta.bin_name, meta.exe_name(), asset_name, raw_bytes)
+}
+
+fn extract_payload_named(
+    slug: &str,
+    bin_name: &str,
+    exe_name: &str,
+    asset_name: &str,
+    raw_bytes: &[u8],
+) -> Result<ExtractedPayload, String> {
     let lower = asset_name.to_ascii_lowercase();
-    let want_names = [meta.exe_name(), meta.bin_name];
+    let want_names = [exe_name, bin_name];
 
     if lower.ends_with(".tar.gz") || lower.ends_with(".tgz") {
         let gz = GzDecoder::new(Cursor::new(raw_bytes));
@@ -337,8 +352,8 @@ fn extract_payload(
         let mut binary = None;
         let mut icon_png = None;
         let mut icon_svg = None;
-        let png_name = format!("{}.png", meta.slug);
-        let svg_name = format!("{}.svg", meta.slug);
+        let png_name = format!("{}.png", slug);
+        let svg_name = format!("{}.svg", slug);
 
         for entry_res in entries {
             let mut entry = entry_res.map_err(|e| format!("Archive entry error: {}", e))?;
@@ -374,11 +389,7 @@ fn extract_payload(
         }
 
         let bin = binary.ok_or_else(|| {
-            format!(
-                "Archive '{}' did not contain '{}'",
-                asset_name,
-                meta.exe_name()
-            )
+            format!("Archive '{}' did not contain '{}'", asset_name, exe_name)
         })?;
         return Ok(ExtractedPayload {
             binary: bin,
@@ -403,7 +414,7 @@ fn extract_payload(
                 .and_then(|s| s.to_str())
                 .unwrap_or_default();
             if want_names.iter().any(|w| file_name.eq_ignore_ascii_case(w))
-                || file_name.eq_ignore_ascii_case(&format!("{}.exe", meta.bin_name))
+                || file_name.eq_ignore_ascii_case(&format!("{}.exe", bin_name))
             {
                 let mut bin = Vec::new();
                 entry
@@ -418,8 +429,7 @@ fn extract_payload(
         }
         return Err(format!(
             "Zip archive '{}' did not contain '{}'",
-            asset_name,
-            meta.exe_name()
+            asset_name, exe_name
         ));
     }
 
@@ -428,6 +438,71 @@ fn extract_payload(
         icon_png: None,
         icon_svg: None,
     })
+}
+
+pub fn is_running_appimage() -> bool {
+    std::env::var_os("APPIMAGE").is_some_and(|v| !v.is_empty())
+}
+
+pub fn resolve_self_target() -> Result<(PathBuf, InstallKind), String> {
+    if let Some(ai) = std::env::var_os("APPIMAGE").filter(|v| !v.is_empty()) {
+        return Ok((PathBuf::from(ai), InstallKind::AppImage));
+    }
+    let exe = std::env::current_exe()
+        .map_err(|e| format!("Failed locating current executable: {}", e))?;
+    #[cfg(target_os = "linux")]
+    {
+        let s = exe.to_string_lossy();
+        if let Some(clean) = s.strip_suffix(" (deleted)") {
+            return Ok((PathBuf::from(clean), InstallKind::Binary));
+        }
+    }
+    Ok((exe, InstallKind::Binary))
+}
+
+pub fn self_update_writable() -> bool {
+    resolve_self_target().is_ok_and(|(p, _)| is_user_writable(&p))
+}
+
+pub fn cleanup_old_self_binary() {
+    if let Ok((exe, _)) = resolve_self_target() {
+        #[cfg(windows)]
+        {
+            let _ = fs::remove_file(exe.with_extension("exe.old"));
+        }
+        #[cfg(not(windows))]
+        let _ = exe;
+    }
+}
+
+pub fn apply_launcher_update(release: &ReleaseInfo, raw_bytes: &[u8]) -> Result<PathBuf, String> {
+    let (target_path, _) = resolve_self_target()?;
+    if !is_user_writable(&target_path) {
+        return Err(format!(
+            "Permission denied updating '{}'",
+            target_path.display()
+        ));
+    }
+    let exe_name = if cfg!(windows) {
+        "physim-launcher.exe"
+    } else {
+        "physim-launcher"
+    };
+    let payload = extract_payload_named(
+        "physim-launcher",
+        "physim-launcher",
+        exe_name,
+        &release.asset_name,
+        raw_bytes,
+    )?;
+    validate_executable(&payload.binary)?;
+    write_atomic_file(&target_path, &payload.binary, 0o755)?;
+    Ok(target_path)
+}
+
+pub fn restart_self(target_exe: &Path) -> Result<(), String> {
+    launch_app(target_exe, &[])?;
+    std::process::exit(0);
 }
 
 fn validate_executable(bin: &[u8]) -> Result<(), String> {
@@ -591,7 +666,12 @@ fn install_desktop_entries(
                 managed.push(path_2d);
             }
         }
-        AppId::Rssim | AppId::RustedPhysics | AppId::LightLab | AppId::ParticleLab => {
+        AppId::Rssim
+        | AppId::RustedPhysics
+        | AppId::LightLab
+        | AppId::ParticleLab
+        | AppId::TesserCalc
+        | AppId::TextileRust => {
             let desktop = match meta.id {
                 AppId::Rssim => format!(
                     "[Desktop Entry]\nType=Application\nName=Rusted Space Simulation\nGenericName=Shock & Continuum Physics Simulator\nComment=Vulkan GPU Continuum Elasto-Plastic & Reactive Shock Physics Simulator\nExec={exec}\nIcon=rssim\nStartupWMClass=rssim\nCategories=Science;Physics;Simulation;\nTerminal=false\nX-Physim-Launcher-Managed=true\n"
@@ -604,6 +684,12 @@ fn install_desktop_entries(
                 ),
                 AppId::ParticleLab => format!(
                     "[Desktop Entry]\nType=Application\nName=ParticleLab\nGenericName=3D Particle & Quantum Physics Studio\nComment=3D quantum wavefunctions, relativistic particle traps, Standard Model collider events, and kinetic gas studio\nExec={exec}\nIcon=particlelab\nTerminal=false\nStartupNotify=true\nStartupWMClass=particlelab\nCategories=Science;Physics;\nKeywords=particle;quantum;orbital;wavefunction;tunneling;collider;higgs;relativity;cyclotron;tokamak;physics;\nX-Physim-Launcher-Managed=true\n"
+                ),
+                AppId::TesserCalc => format!(
+                    "[Desktop Entry]\nType=Application\nName=TesserCalc\nGenericName=2D / 3D / 4D Graphical Calculator\nComment=Interactive 2D, 3D, and 4D graphical calculator in Rust with SO(4) rotation and implicit surfaces\nExec={exec}\nIcon=tessercalc\nTerminal=false\nStartupNotify=true\nStartupWMClass=tessercalc\nCategories=Science;Math;\nKeywords=calculator;graph;plot;2d;3d;4d;tesseract;math;surface;implicit;polar;\nX-Physim-Launcher-Managed=true\n"
+                ),
+                AppId::TextileRust => format!(
+                    "[Desktop Entry]\nType=Application\nName=Textile Rust\nGenericName=3D Cloth Simulation Studio\nComment=Real-time 3D XPBD cloth simulation studio with OpenGL PBR rendering and Blender exports\nExec={exec}\nIcon=textile-rust\nTerminal=false\nStartupNotify=true\nStartupWMClass=textile-rust\nCategories=Science;Physics;\nKeywords=cloth;physics;xpbd;simulation;3d;blender;pbr;mesh;fabric;\nX-Physim-Launcher-Managed=true\n"
                 ),
                 AppId::LiquidRust => unreachable!(),
             };
@@ -681,7 +767,12 @@ fn install_desktop_entries(
                 managed.push(lnk2d);
             }
         }
-        AppId::Rssim | AppId::RustedPhysics | AppId::LightLab | AppId::ParticleLab => {
+        AppId::Rssim
+        | AppId::RustedPhysics
+        | AppId::LightLab
+        | AppId::ParticleLab
+        | AppId::TesserCalc
+        | AppId::TextileRust => {
             let lnk = start_dir.join(format!("{}.lnk", meta.full_name));
             if create_windows_shortcut(&lnk, bin_path, "") {
                 managed.push(lnk);
@@ -921,6 +1012,30 @@ mod tests {
             )
             .as_deref(),
             Some("1.0.0")
+        );
+        assert_eq!(
+            parse_appimage_version(
+                "TesserCalc-1.0.0-x86_64.AppImage",
+                &["TesserCalc-"]
+            )
+            .as_deref(),
+            Some("1.0.0")
+        );
+        assert_eq!(
+            parse_liquid_rust_version_output("tessercalc 1.0.0\n").as_deref(),
+            Some("1.0.0")
+        );
+        assert_eq!(
+            parse_appimage_version(
+                "Textile_Rust-0.1.0-x86_64.AppImage",
+                &["Textile_Rust-"]
+            )
+            .as_deref(),
+            Some("0.1.0")
+        );
+        assert_eq!(
+            parse_liquid_rust_version_output("textile-rust 0.1.0\n").as_deref(),
+            Some("0.1.0")
         );
     }
 

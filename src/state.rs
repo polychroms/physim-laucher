@@ -6,10 +6,13 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ThemeMode {
-    #[default]
     System,
-    Dark,
-    Light,
+    #[default]
+    #[serde(alias = "Dark")]
+    Obsidian,
+    Blueprint,
+    #[serde(alias = "Light")]
+    Paper,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -71,6 +74,8 @@ pub struct Settings {
     #[serde(default = "default_true")]
     pub auto_check_on_start: bool,
     #[serde(default = "default_true")]
+    pub auto_update_launcher: bool,
+    #[serde(default = "default_true")]
     pub desktop_integration: bool,
     #[serde(default = "default_install_dir")]
     pub install_dir: PathBuf,
@@ -87,6 +92,7 @@ impl Default for Settings {
             view: ViewMode::Grid,
             sort: SortOrder::Suite,
             auto_check_on_start: true,
+            auto_update_launcher: true,
             desktop_integration: true,
             install_dir: default_install_dir(),
         }
