@@ -805,32 +805,104 @@ impl LauncherApp {
                             self.show_settings = !self.show_settings;
                         }
 
-                        let any_checking = self
+                        let apps_checking = self
                             .apps
                             .values()
-                            .any(|a| matches!(a.phase, AppPhase::Checking))
-                            || matches!(self.self_update, SelfUpdatePhase::Checking);
-                        let sync_label = if any_checking { "SYNCING..." } else { "SYNC" };
+                            .any(|a| matches!(a.phase, AppPhase::Checking));
+                        let self_phase = self.self_update.clone();
+                        let self_writable = self_update_writable();
+                        let btn_mode = sync_button_mode(
+                            &self_phase,
+                            self_writable,
+                            self.self_restart_after,
+                            apps_checking,
+                        );
+                        let (btn_label, btn_fill, btn_stroke, btn_fg, btn_enabled, btn_tip) =
+                            match btn_mode {
+                                SyncButtonMode::UpdateAndRestart => {
+                                    let tip = match &self_phase {
+                                        SelfUpdatePhase::Available(rel) => format!(
+                                            "Update launcher v{} -> v{} and restart",
+                                            LAUNCHER_VERSION, rel.version
+                                        ),
+                                        SelfUpdatePhase::Ready { version, .. } => {
+                                            format!("Restart launcher to apply v{}", version)
+                                        }
+                                        _ => "Finish launcher update and restart".to_string(),
+                                    };
+                                    (
+                                        "UPDATE & RESTART",
+                                        pal.ok,
+                                        Stroke::NONE,
+                                        pal.cta_fg,
+                                        true,
+                                        tip,
+                                    )
+                                }
+                                SyncButtonMode::Updating => (
+                                    "UPDATING...",
+                                    pal.widget,
+                                    Stroke::new(1.0_f32, pal.busy),
+                                    pal.busy,
+                                    false,
+                                    "Downloading and applying launcher update".to_string(),
+                                ),
+                                SyncButtonMode::Syncing => (
+                                    "SYNCING...",
+                                    pal.widget,
+                                    Stroke::new(1.0_f32, pal.border),
+                                    pal.text,
+                                    false,
+                                    "Checking GitHub for latest launcher and simulator builds"
+                                        .to_string(),
+                                ),
+                                SyncButtonMode::Sync => (
+                                    "SYNC",
+                                    pal.widget,
+                                    Stroke::new(1.0_f32, pal.border),
+                                    pal.text,
+                                    true,
+                                    "Check GitHub for latest launcher and simulator builds"
+                                        .to_string(),
+                                ),
+                            };
+                        let mut label_rt = RichText::new(btn_label)
+                            .font(FontId::new(10.5, FontFamily::Monospace))
+                            .color(btn_fg);
+                        if btn_mode == SyncButtonMode::UpdateAndRestart {
+                            label_rt = label_rt.strong();
+                        }
                         if ui
                             .add_enabled(
-                                !any_checking,
-                                egui::Button::new(
-                                    RichText::new(sync_label)
-                                        .font(FontId::new(10.5, FontFamily::Monospace))
-                                        .color(pal.text),
-                                )
-                                .fill(pal.widget)
-                                .stroke(Stroke::new(1.0_f32, pal.border))
-                                .corner_radius(CornerRadius::same(6)),
+                                btn_enabled,
+                                egui::Button::new(label_rt)
+                                    .fill(btn_fill)
+                                    .stroke(btn_stroke)
+                                    .corner_radius(CornerRadius::same(6)),
                             )
-                            .on_hover_text(
-                                "Check GitHub for latest launcher and simulator builds",
-                            )
+                            .on_hover_text(btn_tip)
                             .clicked()
                         {
-                            self.rescan_apps();
-                            self.spawn_check_all(ctx);
-                            self.spawn_self_check(ctx);
+                            match btn_mode {
+                                SyncButtonMode::UpdateAndRestart => match self_phase {
+                                    SelfUpdatePhase::Available(rel) => {
+                                        self.spawn_self_apply(rel, true, ctx);
+                                    }
+                                    SelfUpdatePhase::Downloading { .. } => {
+                                        self.self_restart_after = true;
+                                    }
+                                    SelfUpdatePhase::Ready { target, .. } => {
+                                        self.trigger_self_restart(&target, ctx);
+                                    }
+                                    _ => {}
+                                },
+                                SyncButtonMode::Sync => {
+                                    self.rescan_apps();
+                                    self.spawn_check_all(ctx);
+                                    self.spawn_self_check(ctx);
+                                }
+                                SyncButtonMode::Syncing | SyncButtonMode::Updating => {}
+                            }
                         }
 
                         let theme_btn = ui.add(
@@ -2799,6 +2871,36 @@ fn grid_column_count(avail: f32, gap: f32) -> usize {
     (((avail + gap) / (MIN_CARD_WIDTH + gap)).floor() as usize).max(1)
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum SyncButtonMode {
+    Sync,
+    Syncing,
+    UpdateAndRestart,
+    Updating,
+}
+
+fn sync_button_mode(
+    self_update: &SelfUpdatePhase,
+    self_writable: bool,
+    self_restart_after: bool,
+    apps_checking: bool,
+) -> SyncButtonMode {
+    match self_update {
+        SelfUpdatePhase::Available(_) if self_writable => SyncButtonMode::UpdateAndRestart,
+        SelfUpdatePhase::Downloading { .. } => {
+            if self_restart_after {
+                SyncButtonMode::Updating
+            } else {
+                SyncButtonMode::UpdateAndRestart
+            }
+        }
+        SelfUpdatePhase::Ready { .. } => SyncButtonMode::UpdateAndRestart,
+        SelfUpdatePhase::Checking => SyncButtonMode::Syncing,
+        _ if apps_checking => SyncButtonMode::Syncing,
+        _ => SyncButtonMode::Sync,
+    }
+}
+
 fn shorten_home(path: &Path) -> String {
     let home = home_dir();
     if let Ok(rel) = path.strip_prefix(&home) {
@@ -2810,7 +2912,25 @@ fn shorten_home(path: &Path) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::grid_column_count;
+    use super::{grid_column_count, sync_button_mode, SelfUpdatePhase, SyncButtonMode};
+    use crate::release::ReleaseInfo;
+    use std::path::PathBuf;
+
+    fn sample_release() -> ReleaseInfo {
+        ReleaseInfo {
+            tag_name: "v0.5.0".to_string(),
+            version: "0.5.0".to_string(),
+            title: "v0.5.0".to_string(),
+            notes: String::new(),
+            published_at: String::new(),
+            html_url: String::new(),
+            asset_name: "Physim_Launcher-0.5.0-x86_64.AppImage".to_string(),
+            download_url: String::new(),
+            asset_size: 1024,
+            expected_sha256: None,
+            source_label: "GitHub".to_string(),
+        }
+    }
 
     #[test]
     fn grid_columns_scale_with_available_width() {
@@ -2824,5 +2944,68 @@ mod tests {
         assert_eq!(grid_column_count(1731.0, gap), 5);
         assert_eq!(grid_column_count(2080.0, gap), 6);
         assert_eq!(grid_column_count(2429.0, gap), 7);
+    }
+
+    #[test]
+    fn sync_button_switches_to_update_and_restart_when_launcher_has_update() {
+        let rel = sample_release();
+        assert_eq!(
+            sync_button_mode(&SelfUpdatePhase::Idle, true, false, false),
+            SyncButtonMode::Sync
+        );
+        assert_eq!(
+            sync_button_mode(&SelfUpdatePhase::Checking, true, false, false),
+            SyncButtonMode::Syncing
+        );
+        assert_eq!(
+            sync_button_mode(&SelfUpdatePhase::Idle, true, false, true),
+            SyncButtonMode::Syncing
+        );
+        assert_eq!(
+            sync_button_mode(&SelfUpdatePhase::Available(rel.clone()), true, false, false),
+            SyncButtonMode::UpdateAndRestart
+        );
+        assert_eq!(
+            sync_button_mode(&SelfUpdatePhase::Available(rel.clone()), false, false, false),
+            SyncButtonMode::Sync
+        );
+        assert_eq!(
+            sync_button_mode(
+                &SelfUpdatePhase::Downloading {
+                    release: rel.clone(),
+                    downloaded: 500,
+                    total: 1000,
+                },
+                true,
+                false,
+                false,
+            ),
+            SyncButtonMode::UpdateAndRestart
+        );
+        assert_eq!(
+            sync_button_mode(
+                &SelfUpdatePhase::Downloading {
+                    release: rel,
+                    downloaded: 500,
+                    total: 1000,
+                },
+                true,
+                true,
+                false,
+            ),
+            SyncButtonMode::Updating
+        );
+        assert_eq!(
+            sync_button_mode(
+                &SelfUpdatePhase::Ready {
+                    version: "0.5.0".to_string(),
+                    target: PathBuf::from("/tmp/launcher"),
+                },
+                true,
+                false,
+                false,
+            ),
+            SyncButtonMode::UpdateAndRestart
+        );
     }
 }
