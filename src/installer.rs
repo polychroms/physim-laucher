@@ -43,6 +43,16 @@ fn is_executable_file(path: &Path) -> bool {
     }
 }
 
+/// Spawns `cmd` and reaps the child in a background thread so closed apps never remain `<defunct>` zombies.
+fn spawn_reaped(mut cmd: Command) -> std::io::Result<u32> {
+    let mut child = cmd.spawn()?;
+    let pid = child.id();
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(pid)
+}
+
 fn file_mtime_and_size(path: &Path) -> (u64, u64) {
     let Ok(meta) = fs::metadata(path) else {
         return (0, 0);
@@ -700,19 +710,22 @@ fn install_desktop_entries(
         }
     }
 
-    let _ = Command::new("update-desktop-database")
+    let mut desktop_db_cmd = Command::new("update-desktop-database");
+    desktop_db_cmd
         .arg(&apps_dir)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
-    let _ = Command::new("gtk-update-icon-cache")
+        .stderr(Stdio::null());
+    let _ = spawn_reaped(desktop_db_cmd);
+
+    let mut icon_cache_cmd = Command::new("gtk-update-icon-cache");
+    icon_cache_cmd
         .args(["-q", "-t", "-f"])
         .arg(data.join("icons/hicolor"))
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
+        .stderr(Stdio::null());
+    let _ = spawn_reaped(icon_cache_cmd);
 
     managed
 }
@@ -879,7 +892,7 @@ pub fn launch_app(path: &Path, extra_args: &[&str]) -> Result<(), String> {
         .env_remove("OWD")
         .env_remove("LD_LIBRARY_PATH");
 
-    cmd.spawn()
+    spawn_reaped(cmd)
         .map(|_| ())
         .map_err(|e| format!("Failed to launch '{}': {}", path.display(), e))
 }
@@ -923,12 +936,13 @@ pub fn uninstall_app(
                 let _ = fs::remove_file(&p2d);
             }
         }
-        let _ = Command::new("update-desktop-database")
+        let mut desktop_db_cmd = Command::new("update-desktop-database");
+        desktop_db_cmd
             .arg(&apps)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn();
+            .stderr(Stdio::null());
+        let _ = spawn_reaped(desktop_db_cmd);
     }
     #[cfg(not(target_os = "linux"))]
     let _ = meta;
@@ -937,31 +951,37 @@ pub fn uninstall_app(
 
 pub fn open_url_or_folder(target: &str) {
     #[cfg(target_os = "linux")]
-    let _ = Command::new("xdg-open")
-        .arg(target)
-        .env_remove("APPIMAGE")
-        .env_remove("APPDIR")
-        .env_remove("LD_LIBRARY_PATH")
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
+    {
+        let mut cmd = Command::new("xdg-open");
+        cmd.arg(target)
+            .env_remove("APPIMAGE")
+            .env_remove("APPDIR")
+            .env_remove("LD_LIBRARY_PATH")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        let _ = spawn_reaped(cmd);
+    }
 
     #[cfg(target_os = "macos")]
-    let _ = Command::new("open")
-        .arg(target)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
+    {
+        let mut cmd = Command::new("open");
+        cmd.arg(target)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        let _ = spawn_reaped(cmd);
+    }
 
     #[cfg(target_os = "windows")]
-    let _ = Command::new("cmd")
-        .args(["/C", "start", "", target])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
+    {
+        let mut cmd = Command::new("cmd");
+        cmd.args(["/C", "start", "", target])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        let _ = spawn_reaped(cmd);
+    }
 }
 
 #[cfg(test)]
@@ -1091,5 +1111,22 @@ mod tests {
         )
         .unwrap();
         assert_eq!(zip_payload.binary.len(), fake_pe.len());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn spawn_reaped_leaves_no_zombie_process() {
+        let mut cmd = Command::new("/bin/sh");
+        cmd.args(["-c", "exit 0"]);
+        let pid = spawn_reaped(cmd).expect("spawn /bin/sh");
+        let proc_stat = format!("/proc/{pid}/stat");
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while Instant::now() < deadline {
+            if fs::read_to_string(&proc_stat).is_err() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("child {pid} remained as zombie: {:?}", fs::read_to_string(&proc_stat));
     }
 }
