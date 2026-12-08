@@ -163,11 +163,18 @@ struct Palette {
     theme: ResolvedTheme,
     canvas: Color32,
     panel: Color32,
-    card: Color32,
+    glass_panel: Color32,
+    glass_card: Color32,
     widget: Color32,
     widget_hover: Color32,
     border: Color32,
     border_glow: Color32,
+    glass_edge: Color32,
+    glass_specular: Color32,
+    aura_a: Color32,
+    aura_b: Color32,
+    aura_c: Color32,
+    shadow: Color32,
     grid_minor: Color32,
     grid_major: Color32,
     text: Color32,
@@ -188,18 +195,25 @@ impl Palette {
         match theme {
             ResolvedTheme::Obsidian => Self {
                 theme,
-                canvas: Color32::from_rgb(9, 12, 18),
-                panel: Color32::from_rgb(13, 17, 26),
-                card: Color32::from_rgb(18, 24, 36),
-                widget: Color32::from_rgb(24, 32, 47),
-                widget_hover: Color32::from_rgb(33, 44, 65),
-                border: Color32::from_rgb(38, 49, 70),
-                border_glow: Color32::from_rgb(56, 74, 106),
-                grid_minor: Color32::from_rgba_unmultiplied(56, 189, 248, 10),
-                grid_major: Color32::from_rgba_unmultiplied(56, 189, 248, 22),
-                text: Color32::from_rgb(232, 240, 250),
-                secondary: Color32::from_rgb(168, 184, 208),
-                muted: Color32::from_rgb(112, 130, 158),
+                canvas: Color32::from_rgb(6, 10, 18),
+                panel: Color32::from_rgb(13, 19, 32),
+                glass_panel: Color32::from_rgba_unmultiplied(15, 22, 37, 200),
+                glass_card: Color32::from_rgba_unmultiplied(20, 30, 49, 174),
+                widget: Color32::from_rgba_unmultiplied(255, 255, 255, 16),
+                widget_hover: Color32::from_rgba_unmultiplied(255, 255, 255, 30),
+                border: Color32::from_rgba_unmultiplied(186, 220, 255, 36),
+                border_glow: Color32::from_rgba_unmultiplied(170, 225, 255, 76),
+                glass_edge: Color32::from_rgba_unmultiplied(230, 245, 255, 68),
+                glass_specular: Color32::from_rgba_unmultiplied(255, 255, 255, 14),
+                aura_a: Color32::from_rgb(56, 189, 248),
+                aura_b: Color32::from_rgb(139, 92, 246),
+                aura_c: Color32::from_rgb(20, 184, 166),
+                shadow: Color32::from_rgba_unmultiplied(0, 4, 14, 138),
+                grid_minor: Color32::from_rgba_unmultiplied(125, 211, 252, 8),
+                grid_major: Color32::from_rgba_unmultiplied(125, 211, 252, 18),
+                text: Color32::from_rgb(238, 245, 255),
+                secondary: Color32::from_rgb(174, 192, 216),
+                muted: Color32::from_rgb(120, 142, 170),
                 accent: Color32::from_rgb(56, 189, 248),
                 cta_bg: Color32::from_rgb(56, 189, 248),
                 cta_fg: Color32::from_rgb(7, 13, 22),
@@ -211,18 +225,25 @@ impl Palette {
             },
             ResolvedTheme::Blueprint => Self {
                 theme,
-                canvas: Color32::from_rgb(7, 19, 38),
-                panel: Color32::from_rgb(10, 24, 46),
-                card: Color32::from_rgb(14, 33, 61),
-                widget: Color32::from_rgb(20, 44, 79),
-                widget_hover: Color32::from_rgb(29, 60, 104),
-                border: Color32::from_rgb(38, 72, 118),
-                border_glow: Color32::from_rgb(64, 116, 178),
-                grid_minor: Color32::from_rgba_unmultiplied(125, 211, 252, 16),
-                grid_major: Color32::from_rgba_unmultiplied(125, 211, 252, 34),
-                text: Color32::from_rgb(224, 242, 254),
-                secondary: Color32::from_rgb(165, 204, 240),
-                muted: Color32::from_rgb(114, 156, 204),
+                canvas: Color32::from_rgb(5, 16, 36),
+                panel: Color32::from_rgb(10, 25, 52),
+                glass_panel: Color32::from_rgba_unmultiplied(11, 29, 60, 200),
+                glass_card: Color32::from_rgba_unmultiplied(15, 38, 76, 174),
+                widget: Color32::from_rgba_unmultiplied(186, 230, 253, 22),
+                widget_hover: Color32::from_rgba_unmultiplied(186, 230, 253, 40),
+                border: Color32::from_rgba_unmultiplied(125, 211, 252, 44),
+                border_glow: Color32::from_rgba_unmultiplied(145, 222, 255, 92),
+                glass_edge: Color32::from_rgba_unmultiplied(212, 242, 255, 76),
+                glass_specular: Color32::from_rgba_unmultiplied(224, 244, 255, 16),
+                aura_a: Color32::from_rgb(56, 189, 248),
+                aura_b: Color32::from_rgb(99, 102, 241),
+                aura_c: Color32::from_rgb(52, 211, 153),
+                shadow: Color32::from_rgba_unmultiplied(2, 8, 24, 148),
+                grid_minor: Color32::from_rgba_unmultiplied(125, 211, 252, 13),
+                grid_major: Color32::from_rgba_unmultiplied(125, 211, 252, 28),
+                text: Color32::from_rgb(228, 244, 255),
+                secondary: Color32::from_rgb(168, 206, 242),
+                muted: Color32::from_rgb(118, 160, 208),
                 accent: Color32::from_rgb(56, 189, 248),
                 cta_bg: Color32::from_rgb(56, 189, 248),
                 cta_fg: Color32::from_rgb(6, 18, 34),
@@ -234,18 +255,25 @@ impl Palette {
             },
             ResolvedTheme::Paper => Self {
                 theme,
-                canvas: Color32::from_rgb(243, 246, 251),
-                panel: Color32::from_rgb(235, 240, 248),
-                card: Color32::from_rgb(255, 255, 255),
-                widget: Color32::from_rgb(236, 241, 249),
-                widget_hover: Color32::from_rgb(222, 234, 252),
-                border: Color32::from_rgb(206, 216, 230),
-                border_glow: Color32::from_rgb(148, 173, 206),
-                grid_minor: Color32::from_rgba_unmultiplied(37, 99, 235, 11),
-                grid_major: Color32::from_rgba_unmultiplied(37, 99, 235, 22),
-                text: Color32::from_rgb(20, 29, 44),
-                secondary: Color32::from_rgb(66, 82, 108),
-                muted: Color32::from_rgb(98, 114, 138),
+                canvas: Color32::from_rgb(225, 236, 249),
+                panel: Color32::from_rgb(239, 245, 253),
+                glass_panel: Color32::from_rgba_unmultiplied(245, 250, 255, 208),
+                glass_card: Color32::from_rgba_unmultiplied(255, 255, 255, 192),
+                widget: Color32::from_rgba_unmultiplied(255, 255, 255, 158),
+                widget_hover: Color32::from_rgba_unmultiplied(255, 255, 255, 232),
+                border: Color32::from_rgba_unmultiplied(148, 174, 208, 92),
+                border_glow: Color32::from_rgba_unmultiplied(255, 255, 255, 220),
+                glass_edge: Color32::from_rgba_unmultiplied(255, 255, 255, 238),
+                glass_specular: Color32::from_rgba_unmultiplied(255, 255, 255, 92),
+                aura_a: Color32::from_rgb(56, 189, 248),
+                aura_b: Color32::from_rgb(167, 139, 250),
+                aura_c: Color32::from_rgb(52, 211, 153),
+                shadow: Color32::from_rgba_unmultiplied(30, 58, 110, 28),
+                grid_minor: Color32::from_rgba_unmultiplied(37, 99, 235, 10),
+                grid_major: Color32::from_rgba_unmultiplied(37, 99, 235, 20),
+                text: Color32::from_rgb(18, 28, 44),
+                secondary: Color32::from_rgb(62, 78, 104),
+                muted: Color32::from_rgb(94, 112, 138),
                 accent: Color32::from_rgb(2, 132, 199),
                 cta_bg: Color32::from_rgb(2, 132, 199),
                 cta_fg: Color32::from_rgb(255, 255, 255),
@@ -739,16 +767,46 @@ impl LauncherApp {
         egui::TopBottomPanel::top("top_header")
             .frame(
                 Frame::new()
-                    .fill(pal.panel)
+                    .fill(pal.glass_panel)
                     .inner_margin(Margin::symmetric(18, 10))
                     .stroke(Stroke::new(1.0_f32, pal.border)),
             )
             .show(ctx, |ui| {
+                let header_rect = ui.max_rect();
+                paint_caustic_orb(
+                    ui.painter(),
+                    Pos2::new(header_rect.min.x + 120.0, header_rect.center().y),
+                    150.0,
+                    pal.aura_a,
+                    if pal.theme.is_dark() { 20 } else { 28 },
+                );
+                paint_caustic_orb(
+                    ui.painter(),
+                    Pos2::new(header_rect.max.x - 160.0, header_rect.center().y),
+                    160.0,
+                    pal.aura_b,
+                    if pal.theme.is_dark() { 16 } else { 22 },
+                );
+                ui.painter().line_segment(
+                    [
+                        Pos2::new(header_rect.min.x, header_rect.min.y + 1.0),
+                        Pos2::new(header_rect.max.x, header_rect.min.y + 1.0),
+                    ],
+                    Stroke::new(1.0_f32, pal.glass_edge),
+                );
+
                 ui.horizontal(|ui| {
-                    // Vector orbital emblem
+                    // Liquid crystal orbital emblem
                     let (emblem_rect, _) =
-                        ui.allocate_exact_size(Vec2::splat(26.0), Sense::hover());
-                    paint_physics_emblem(ui.painter(), emblem_rect, pal.accent, pal.ok);
+                        ui.allocate_exact_size(Vec2::splat(30.0), Sense::hover());
+                    ui.painter()
+                        .circle_filled(emblem_rect.center(), 15.0, pal.glass_card);
+                    ui.painter().circle_stroke(
+                        emblem_rect.center(),
+                        15.0,
+                        Stroke::new(1.0_f32, pal.glass_edge),
+                    );
+                    paint_physics_emblem(ui.painter(), emblem_rect.shrink(2.0), pal.accent, pal.ok);
                     ui.add_space(6.0);
 
                     ui.vertical(|ui| {
@@ -762,10 +820,10 @@ impl LauncherApp {
                             );
                             ui.add_space(4.0);
                             Frame::new()
-                                .fill(pal.accent.gamma_multiply(0.16))
-                                .stroke(Stroke::new(1.0_f32, pal.accent.gamma_multiply(0.45)))
-                                .corner_radius(CornerRadius::same(10))
-                                .inner_margin(Margin::symmetric(8, 1))
+                                .fill(pal.accent.gamma_multiply(0.18))
+                                .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                .corner_radius(CornerRadius::same(12))
+                                .inner_margin(Margin::symmetric(9, 2))
                                 .show(ui, |ui| {
                                     ui.label(
                                         RichText::new("LAB HUB")
@@ -798,8 +856,8 @@ impl LauncherApp {
                             } else {
                                 pal.widget
                             })
-                            .stroke(Stroke::new(1.0_f32, pal.border))
-                            .corner_radius(CornerRadius::same(6)),
+                            .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                            .corner_radius(CornerRadius::same(10)),
                         );
                         if settings_btn.clicked() {
                             self.show_settings = !self.show_settings;
@@ -833,7 +891,7 @@ impl LauncherApp {
                                     (
                                         "UPDATE & RESTART",
                                         pal.ok,
-                                        Stroke::NONE,
+                                        Stroke::new(1.0_f32, pal.glass_edge),
                                         pal.cta_fg,
                                         true,
                                         tip,
@@ -850,7 +908,7 @@ impl LauncherApp {
                                 SyncButtonMode::Syncing => (
                                     "SYNCING...",
                                     pal.widget,
-                                    Stroke::new(1.0_f32, pal.border),
+                                    Stroke::new(1.0_f32, pal.glass_edge),
                                     pal.text,
                                     false,
                                     "Checking GitHub for latest launcher and simulator builds"
@@ -859,7 +917,7 @@ impl LauncherApp {
                                 SyncButtonMode::Sync => (
                                     "SYNC",
                                     pal.widget,
-                                    Stroke::new(1.0_f32, pal.border),
+                                    Stroke::new(1.0_f32, pal.glass_edge),
                                     pal.text,
                                     true,
                                     "Check GitHub for latest launcher and simulator builds"
@@ -878,7 +936,7 @@ impl LauncherApp {
                                 egui::Button::new(label_rt)
                                     .fill(btn_fill)
                                     .stroke(btn_stroke)
-                                    .corner_radius(CornerRadius::same(6)),
+                                    .corner_radius(CornerRadius::same(10)),
                             )
                             .on_hover_text(btn_tip)
                             .clicked()
@@ -911,9 +969,9 @@ impl LauncherApp {
                                     .font(FontId::new(10.5, FontFamily::Monospace))
                                     .color(pal.accent),
                             )
-                            .fill(pal.card)
-                            .stroke(Stroke::new(1.0_f32, pal.accent.gamma_multiply(0.4)))
-                            .corner_radius(CornerRadius::same(6)),
+                            .fill(pal.widget)
+                            .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                            .corner_radius(CornerRadius::same(10)),
                         );
                         if theme_btn
                             .on_hover_text("Cycle theme: Obsidian Dark / CERN Blueprint / Solar Paper")
@@ -925,9 +983,9 @@ impl LauncherApp {
 
                         ui.add_space(4.0);
                         Frame::new()
-                            .fill(pal.card)
-                            .stroke(Stroke::new(1.0_f32, pal.border))
-                            .corner_radius(CornerRadius::same(6))
+                            .fill(pal.widget)
+                            .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                            .corner_radius(CornerRadius::same(10))
                             .inner_margin(Margin::symmetric(3, 2))
                             .show(ui, |ui| {
                                 ui.spacing_mut().item_spacing.x = 2.0;
@@ -952,7 +1010,7 @@ impl LauncherApp {
                                             Color32::TRANSPARENT
                                         })
                                         .stroke(Stroke::NONE)
-                                        .corner_radius(CornerRadius::same(4)),
+                                        .corner_radius(CornerRadius::same(8)),
                                     );
                                     if btn.clicked() && !active {
                                         self.state.settings.view = mode;
@@ -969,11 +1027,19 @@ impl LauncherApp {
         egui::TopBottomPanel::bottom("bottom_footer")
             .frame(
                 Frame::new()
-                    .fill(pal.panel)
+                    .fill(pal.glass_panel)
                     .inner_margin(Margin::symmetric(18, 7))
                     .stroke(Stroke::new(1.0_f32, pal.border)),
             )
             .show(ctx, |ui| {
+                let rect = ui.max_rect();
+                ui.painter().line_segment(
+                    [
+                        Pos2::new(rect.min.x, rect.min.y + 1.0),
+                        Pos2::new(rect.max.x, rect.min.y + 1.0),
+                    ],
+                    Stroke::new(1.0_f32, pal.glass_edge),
+                );
                 ui.horizontal(|ui| {
                     let any_checking = self
                         .apps
@@ -1052,12 +1118,14 @@ impl LauncherApp {
             SelfUpdatePhase::Error(_) => pal.err,
         };
 
-        Frame::new()
-            .fill(tint.gamma_multiply(0.12))
-            .stroke(Stroke::new(1.0_f32, tint.gamma_multiply(0.48)))
-            .corner_radius(CornerRadius::same(8))
-            .inner_margin(Margin::symmetric(12, 8))
-            .show(ui, |ui| {
+        let banner_resp = glass_frame(
+            pal.glass_card,
+            tint.gamma_multiply(0.58),
+            14,
+            Margin::symmetric(14, 9),
+            pal.shadow,
+        )
+        .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     match &phase {
                         SelfUpdatePhase::Available(rel) => {
@@ -1090,8 +1158,8 @@ impl LauncherApp {
                                                 .color(pal.muted),
                                         )
                                         .fill(pal.widget)
-                                        .stroke(Stroke::new(1.0_f32, pal.border))
-                                        .corner_radius(CornerRadius::same(6)),
+                                        .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                        .corner_radius(CornerRadius::same(9)),
                                     )
                                     .clicked()
                                 {
@@ -1107,7 +1175,8 @@ impl LauncherApp {
                                                     .color(pal.cta_fg),
                                             )
                                             .fill(pal.cta_bg)
-                                            .corner_radius(CornerRadius::same(6)),
+                                            .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                            .corner_radius(CornerRadius::same(9)),
                                         )
                                         .clicked()
                                     {
@@ -1122,8 +1191,8 @@ impl LauncherApp {
                                                 .color(pal.text),
                                         )
                                         .fill(pal.widget)
-                                        .stroke(Stroke::new(1.0_f32, pal.border))
-                                        .corner_radius(CornerRadius::same(6)),
+                                        .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                        .corner_radius(CornerRadius::same(9)),
                                     )
                                     .clicked()
                                 {
@@ -1174,8 +1243,8 @@ impl LauncherApp {
                                                 .color(pal.text),
                                         )
                                         .fill(pal.widget)
-                                        .stroke(Stroke::new(1.0_f32, pal.border))
-                                        .corner_radius(CornerRadius::same(6)),
+                                        .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                        .corner_radius(CornerRadius::same(9)),
                                     )
                                     .clicked()
                                 {
@@ -1213,8 +1282,8 @@ impl LauncherApp {
                                                 .color(pal.muted),
                                         )
                                         .fill(pal.widget)
-                                        .stroke(Stroke::new(1.0_f32, pal.border))
-                                        .corner_radius(CornerRadius::same(6)),
+                                        .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                        .corner_radius(CornerRadius::same(9)),
                                     )
                                     .clicked()
                                 {
@@ -1229,7 +1298,8 @@ impl LauncherApp {
                                                 .color(pal.cta_fg),
                                         )
                                         .fill(pal.ok)
-                                        .corner_radius(CornerRadius::same(6)),
+                                        .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                        .corner_radius(CornerRadius::same(9)),
                                     )
                                     .clicked()
                                 {
@@ -1252,8 +1322,8 @@ impl LauncherApp {
                                                 .color(pal.muted),
                                         )
                                         .fill(pal.widget)
-                                        .stroke(Stroke::new(1.0_f32, pal.border))
-                                        .corner_radius(CornerRadius::same(6)),
+                                        .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                        .corner_radius(CornerRadius::same(9)),
                                     )
                                     .clicked()
                                 {
@@ -1267,8 +1337,8 @@ impl LauncherApp {
                                                 .color(pal.text),
                                         )
                                         .fill(pal.widget)
-                                        .stroke(Stroke::new(1.0_f32, pal.border))
-                                        .corner_radius(CornerRadius::same(6)),
+                                        .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                        .corner_radius(CornerRadius::same(9)),
                                     )
                                     .clicked()
                                 {
@@ -1280,6 +1350,7 @@ impl LauncherApp {
                     }
                 });
             });
+        paint_glass_sheen(ui.painter(), banner_resp.response.rect, 14.0, Some(tint), pal, false);
         ui.add_space(10.0);
     }
 
@@ -1289,12 +1360,14 @@ impl LauncherApp {
         let updates_cnt = self.apps.values().filter(|a| a.has_update()).count();
         let missing_cnt = total.saturating_sub(installed_cnt);
 
-        Frame::new()
-            .fill(pal.panel.gamma_multiply(0.92))
-            .stroke(Stroke::new(1.0_f32, pal.border))
-            .corner_radius(CornerRadius::same(8))
-            .inner_margin(Margin::symmetric(12, 8))
-            .show(ui, |ui| {
+        let tb_resp = glass_frame(
+            pal.glass_panel,
+            pal.glass_edge,
+            14,
+            Margin::symmetric(12, 8),
+            pal.shadow,
+        )
+        .show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
                     for (tab, label, count) in [
@@ -1325,10 +1398,10 @@ impl LauncherApp {
                                 if tab == FilterTab::Updates && updates_cnt > 0 && !active {
                                     pal.warn.gamma_multiply(0.55)
                                 } else {
-                                    pal.border
+                                    pal.glass_edge
                                 },
                             ))
-                            .corner_radius(CornerRadius::same(6))
+                            .corner_radius(CornerRadius::same(11))
                             .min_size(Vec2::new(0.0, 27.0)),
                         );
                         if btn.clicked() {
@@ -1346,8 +1419,8 @@ impl LauncherApp {
                                         .color(Color32::from_rgb(14, 18, 24)),
                                 )
                                 .fill(pal.warn)
-                                .stroke(Stroke::NONE)
-                                .corner_radius(CornerRadius::same(6))
+                                .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                .corner_radius(CornerRadius::same(11))
                                 .min_size(Vec2::new(0.0, 27.0)),
                             );
                             if btn.clicked() {
@@ -1358,7 +1431,7 @@ impl LauncherApp {
                         let search_edit = egui::TextEdit::singleline(&mut self.search)
                             .hint_text("Filter instruments...")
                             .desired_width(175.0)
-                            .margin(Margin::symmetric(8, 5));
+                            .margin(Margin::symmetric(10, 5));
                         ui.add_sized([175.0, 27.0], search_edit);
 
                         if self.state.settings.view == ViewMode::Grid {
@@ -1395,6 +1468,7 @@ impl LauncherApp {
                     });
                 });
             });
+        paint_glass_sheen(ui.painter(), tb_resp.response.rect, 14.0, None, pal, false);
     }
 
     fn render_grid(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, pal: &Palette, ids: &[AppId]) {
@@ -1416,20 +1490,23 @@ impl LauncherApp {
         ui.add_space(10.0);
 
         if ids.is_empty() {
-            Frame::new()
-                .fill(pal.card)
-                .stroke(Stroke::new(1.0_f32, pal.border))
-                .corner_radius(CornerRadius::same(10))
-                .inner_margin(Margin::same(28))
-                .show(ui, |ui| {
-                    ui.centered_and_justified(|ui| {
-                        ui.label(
-                            RichText::new("No physics instruments match the current filter.")
-                                .size(13.5)
-                                .color(pal.muted),
-                        );
-                    });
+            let empty_resp = glass_frame(
+                pal.glass_card,
+                pal.glass_edge,
+                18,
+                Margin::same(28),
+                pal.shadow,
+            )
+            .show(ui, |ui| {
+                ui.centered_and_justified(|ui| {
+                    ui.label(
+                        RichText::new("No physics instruments match the current filter.")
+                            .size(13.5)
+                            .color(pal.muted),
+                    );
                 });
+            });
+            paint_glass_sheen(ui.painter(), empty_resp.response.rect, 18.0, None, pal, false);
             return;
         }
 
@@ -1477,26 +1554,28 @@ impl LauncherApp {
         let mut action: Option<CardAction> = None;
 
         let border_col = if status == AppStatus::UpdateAvailable {
-            pal.warn.gamma_multiply(0.55)
+            pal.warn.gamma_multiply(0.65)
         } else {
-            pal.border
+            pal.glass_edge
         };
 
-        let resp = Frame::new()
-            .fill(pal.card)
-            .stroke(Stroke::new(1.0_f32, border_col))
-            .corner_radius(CornerRadius::same(10))
-            .inner_margin(Margin::same(16))
-            .show(ui, |ui| {
+        let resp = glass_frame(
+            pal.glass_card,
+            border_col,
+            18,
+            Margin::same(16),
+            pal.shadow,
+        )
+        .show(ui, |ui| {
                 ui.set_width((width - 32.0).max(200.0));
 
-                // Top instrument strip: LAB badge + discipline + repo links
+                // Top instrument strip: LAB pill + discipline + GitHub link
                 ui.horizontal(|ui| {
                     Frame::new()
                         .fill(accent.gamma_multiply(0.18))
                         .stroke(Stroke::new(1.0_f32, accent.gamma_multiply(0.55)))
-                        .corner_radius(CornerRadius::same(5))
-                        .inner_margin(Margin::symmetric(7, 2))
+                        .corner_radius(CornerRadius::same(11))
+                        .inner_margin(Margin::symmetric(8, 2))
                         .show(ui, |ui| {
                             ui.label(
                                 RichText::new(format!("LAB {}", meta.index_label))
@@ -1530,26 +1609,34 @@ impl LauncherApp {
 
                 ui.add_space(12.0);
 
-                // Icon housing + Title + Solver specs
+                // Liquid lens icon housing + Title + Solver specs
                 ui.horizontal(|ui| {
                     if let Some(tex) = &icon {
                         let (rect, _) =
-                            ui.allocate_exact_size(Vec2::splat(58.0), Sense::hover());
+                            ui.allocate_exact_size(Vec2::splat(60.0), Sense::hover());
                         ui.painter().rect_filled(
                             rect,
-                            CornerRadius::same(11),
-                            Color32::from_rgb(10, 14, 22),
+                            CornerRadius::same(14),
+                            Color32::from_rgba_unmultiplied(8, 12, 22, 210),
                         );
                         ui.painter().image(
                             tex.id(),
-                            rect.shrink(2.0),
+                            rect.shrink(3.0),
                             Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
                             Color32::WHITE,
                         );
+                        ui.painter().rect_filled(
+                            Rect::from_min_max(
+                                Pos2::new(rect.min.x + 5.0, rect.min.y + 3.0),
+                                Pos2::new(rect.max.x - 5.0, rect.min.y + 18.0),
+                            ),
+                            CornerRadius::same(10),
+                            Color32::from_rgba_unmultiplied(255, 255, 255, 22),
+                        );
                         ui.painter().rect_stroke(
                             rect,
-                            CornerRadius::same(11),
-                            Stroke::new(1.0_f32, accent.gamma_multiply(0.45)),
+                            CornerRadius::same(14),
+                            Stroke::new(1.0_f32, accent.gamma_multiply(0.58)),
                             StrokeKind::Inside,
                         );
                     }
@@ -1655,8 +1742,8 @@ impl LauncherApp {
                                     [32.0, 32.0],
                                     egui::Button::new(RichText::new("✕").color(pal.text))
                                         .fill(pal.widget)
-                                        .stroke(Stroke::new(1.0_f32, pal.border))
-                                        .corner_radius(CornerRadius::same(6)),
+                                        .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                        .corner_radius(CornerRadius::same(10)),
                                 )
                                 .clicked()
                             {
@@ -1674,7 +1761,7 @@ impl LauncherApp {
                             )
                             .fill(pal.widget)
                             .stroke(Stroke::new(1.0_f32, pal.busy.gamma_multiply(0.5)))
-                            .corner_radius(CornerRadius::same(6)),
+                            .corner_radius(CornerRadius::same(10)),
                         );
                     }
                     _ => {
@@ -1702,8 +1789,8 @@ impl LauncherApp {
                                                     .color(pal.cta_fg),
                                             )
                                             .fill(pal.cta_bg)
-                                            .stroke(Stroke::NONE)
-                                            .corner_radius(CornerRadius::same(6)),
+                                            .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                            .corner_radius(CornerRadius::same(10)),
                                         )
                                         .clicked()
                                     {
@@ -1724,8 +1811,8 @@ impl LauncherApp {
                                                     .color(Color32::from_rgb(14, 18, 24)),
                                             )
                                             .fill(pal.warn)
-                                            .stroke(Stroke::NONE)
-                                            .corner_radius(CornerRadius::same(6)),
+                                            .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                            .corner_radius(CornerRadius::same(10)),
                                         )
                                         .clicked()
                                     {
@@ -1743,8 +1830,8 @@ impl LauncherApp {
                                                     .color(pal.cta_fg),
                                             )
                                             .fill(pal.err)
-                                            .stroke(Stroke::NONE)
-                                            .corner_radius(CornerRadius::same(6)),
+                                            .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                            .corner_radius(CornerRadius::same(10)),
                                         )
                                         .clicked()
                                     {
@@ -1761,12 +1848,12 @@ impl LauncherApp {
                                                     .strong()
                                                     .color(pal.text),
                                             )
-                                            .fill(accent.gamma_multiply(0.14))
+                                            .fill(accent.gamma_multiply(0.20))
                                             .stroke(Stroke::new(
                                                 1.0_f32,
-                                                accent.gamma_multiply(0.55),
+                                                accent.gamma_multiply(0.60),
                                             ))
-                                            .corner_radius(CornerRadius::same(6)),
+                                            .corner_radius(CornerRadius::same(10)),
                                         )
                                         .clicked()
                                     {
@@ -1786,8 +1873,8 @@ impl LauncherApp {
                                                 .color(pal.text),
                                         )
                                         .fill(pal.widget)
-                                        .stroke(Stroke::new(1.0_f32, pal.border))
-                                        .corner_radius(CornerRadius::same(6)),
+                                        .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                        .corner_radius(CornerRadius::same(10)),
                                     )
                                     .on_hover_text("Launch LiquidRust in 2D planar mode")
                                     .clicked()
@@ -1803,8 +1890,8 @@ impl LauncherApp {
                                         .color(pal.secondary),
                                 )
                                 .fill(pal.widget)
-                                .stroke(Stroke::new(1.0_f32, pal.border))
-                                .corner_radius(CornerRadius::same(6)),
+                                .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                .corner_radius(CornerRadius::same(10)),
                             );
                             menu_btn.context_menu(|ui| {
                                 render_app_menu_items(
@@ -1823,14 +1910,9 @@ impl LauncherApp {
                 }
             });
 
-        // Paint luminous top instrument rail along the top edge of the card
         let card_rect = resp.response.rect;
-        let rail = Rect::from_min_max(
-            Pos2::new(card_rect.min.x + 12.0, card_rect.min.y + 1.0),
-            Pos2::new(card_rect.max.x - 12.0, card_rect.min.y + 3.5),
-        );
-        ui.painter()
-            .rect_filled(rail, CornerRadius::same(2), accent.gamma_multiply(0.85));
+        let hovered = ui.rect_contains_pointer(card_rect);
+        paint_glass_sheen(ui.painter(), card_rect, 18.0, Some(accent), pal, hovered);
 
         if let Some(act) = action {
             self.apply_card_action(id, act, ctx);
@@ -1844,17 +1926,20 @@ impl LauncherApp {
         pal: &Palette,
         ids: &[AppId],
     ) {
-        Frame::new()
-            .fill(pal.card)
-            .stroke(Stroke::new(1.0_f32, pal.border))
-            .corner_radius(CornerRadius::same(10))
-            .show(ui, |ui| {
+        let tbl_resp = glass_frame(
+            pal.glass_card,
+            pal.glass_edge,
+            16,
+            Margin::ZERO,
+            pal.shadow,
+        )
+        .show(ui, |ui| {
                 let w = ui.available_width();
                 Frame::new()
-                    .fill(pal.panel)
+                    .fill(pal.glass_panel)
                     .corner_radius(CornerRadius {
-                        nw: 10,
-                        ne: 10,
+                        nw: 16,
+                        ne: 16,
                         sw: 0,
                         se: 0,
                     })
@@ -2037,8 +2122,8 @@ impl LauncherApp {
                                                 [30.0, 30.0],
                                                 egui::Button::new("✕")
                                                     .fill(pal.widget)
-                                                    .stroke(Stroke::new(1.0_f32, pal.border))
-                                                    .corner_radius(CornerRadius::same(6)),
+                                                    .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                                    .corner_radius(CornerRadius::same(9)),
                                             )
                                             .clicked()
                                         {
@@ -2065,8 +2150,8 @@ impl LauncherApp {
                                             [30.0, 30.0],
                                             egui::Button::new("···")
                                                 .fill(pal.widget)
-                                                .stroke(Stroke::new(1.0_f32, pal.border))
-                                                .corner_radius(CornerRadius::same(6)),
+                                                .stroke(Stroke::new(1.0_f32, pal.glass_edge))
+                                                .corner_radius(CornerRadius::same(9)),
                                         );
                                         menu_btn.context_menu(|ui| {
                                             render_app_menu_items(
@@ -2082,25 +2167,31 @@ impl LauncherApp {
                                         }
 
                                         let (btn_lbl, fill_col, stroke_col, fg_col) = match status {
-                                            AppStatus::NotInstalled => {
-                                                ("INSTALL", pal.cta_bg, Color32::TRANSPARENT, pal.cta_fg)
-                                            }
+                                            AppStatus::NotInstalled => (
+                                                "INSTALL",
+                                                pal.cta_bg,
+                                                pal.glass_edge,
+                                                pal.cta_fg,
+                                            ),
                                             AppStatus::UpdateAvailable => (
                                                 "UPDATE",
                                                 pal.warn,
-                                                Color32::TRANSPARENT,
+                                                pal.glass_edge,
                                                 Color32::from_rgb(14, 18, 24),
                                             ),
                                             AppStatus::Installing => {
                                                 ("DEPLOYING", pal.widget, pal.border, pal.busy)
                                             }
-                                            AppStatus::Error if installed.is_none() => {
-                                                ("RETRY", pal.err, Color32::TRANSPARENT, pal.cta_fg)
-                                            }
+                                            AppStatus::Error if installed.is_none() => (
+                                                "RETRY",
+                                                pal.err,
+                                                pal.glass_edge,
+                                                pal.cta_fg,
+                                            ),
                                             _ => (
                                                 "LAUNCH",
-                                                accent.gamma_multiply(0.14),
-                                                accent.gamma_multiply(0.55),
+                                                accent.gamma_multiply(0.20),
+                                                accent.gamma_multiply(0.60),
                                                 pal.text,
                                             ),
                                         };
@@ -2116,12 +2207,8 @@ impl LauncherApp {
                                                     .color(fg_col),
                                             )
                                             .fill(fill_col)
-                                            .stroke(if stroke_col == Color32::TRANSPARENT {
-                                                Stroke::NONE
-                                            } else {
-                                                Stroke::new(1.0_f32, stroke_col)
-                                            })
-                                            .corner_radius(CornerRadius::same(6)),
+                                            .stroke(Stroke::new(1.0_f32, stroke_col))
+                                            .corner_radius(CornerRadius::same(9)),
                                         );
                                         if btn.clicked() {
                                             action = Some(match status {
@@ -2145,6 +2232,7 @@ impl LauncherApp {
                     }
                 }
             });
+        paint_glass_sheen(ui.painter(), tbl_resp.response.rect, 16.0, None, pal, false);
     }
 
     fn apply_card_action(&mut self, id: AppId, act: CardAction, ctx: &egui::Context) {
@@ -2211,12 +2299,14 @@ impl LauncherApp {
                 ui.label(RichText::new(meta.description).color(pal.secondary));
                 ui.add_space(10.0);
 
-                Frame::new()
-                    .fill(pal.panel)
-                    .stroke(Stroke::new(1.0_f32, pal.border))
-                    .corner_radius(CornerRadius::same(8))
-                    .inner_margin(Margin::same(12))
-                    .show(ui, |ui| {
+                glass_frame(
+                    pal.glass_panel,
+                    pal.glass_edge,
+                    12,
+                    Margin::same(12),
+                    pal.shadow,
+                )
+                .show(ui, |ui| {
                         if let Some(inst) = &installed {
                             ui.label(format!("Installed version: {}", inst.version));
                             ui.label(format!("Executable: {}", inst.path.display()));
@@ -2566,7 +2656,8 @@ impl eframe::App for LauncherApp {
         egui::CentralPanel::default()
             .frame(Frame::new().fill(pal.canvas).inner_margin(Margin::same(18)))
             .show(ctx, |ui| {
-                paint_physics_backdrop(ui.painter(), ui.max_rect(), &pal);
+                let bg_rect = ui.max_rect().expand(18.0);
+                paint_physics_backdrop(&ui.painter().with_clip_rect(bg_rect), bg_rect, &pal);
                 self.render_self_update_banner(ui, ctx, &pal);
                 self.render_toolbar(ui, ctx, &pal);
                 ui.add_space(14.0);
@@ -2603,11 +2694,118 @@ fn status_rank(s: AppStatus) -> u8 {
     }
 }
 
+fn glass_frame(
+    fill: Color32,
+    border: Color32,
+    radius: u8,
+    margin: Margin,
+    shadow_color: Color32,
+) -> Frame {
+    Frame::new()
+        .fill(fill)
+        .stroke(Stroke::new(1.0_f32, border))
+        .corner_radius(CornerRadius::same(radius))
+        .shadow(Shadow {
+            offset: [0, 8],
+            blur: 24,
+            spread: 0,
+            color: shadow_color,
+        })
+        .inner_margin(margin)
+}
+
+fn paint_caustic_orb(
+    painter: &egui::Painter,
+    center: Pos2,
+    radius: f32,
+    color: Color32,
+    peak_alpha: u8,
+) {
+    if !radius.is_finite() || radius <= 2.0 || peak_alpha == 0 {
+        return;
+    }
+    const RINGS: usize = 7;
+    for i in (0..RINGS).rev() {
+        let t = (i + 1) as f32 / RINGS as f32;
+        let falloff = (1.0 - (i as f32 / RINGS as f32)).powi(2);
+        let alpha = ((peak_alpha as f32) * falloff).round().clamp(1.0, 255.0) as u8;
+        painter.circle_filled(
+            center,
+            radius * t,
+            Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), alpha),
+        );
+    }
+}
+
+fn paint_glass_sheen(
+    painter: &egui::Painter,
+    rect: Rect,
+    radius: f32,
+    accent: Option<Color32>,
+    pal: &Palette,
+    hovered: bool,
+) {
+    if rect.width() < 28.0 || rect.height() < 16.0 {
+        return;
+    }
+    let inset = (radius * 0.55).max(10.0).min(rect.width() * 0.25);
+    let band_h = (rect.height() * 0.20).clamp(10.0, 22.0);
+    let sheen_rect = Rect::from_min_max(
+        Pos2::new(rect.min.x + inset * 0.6, rect.min.y + 1.5),
+        Pos2::new(rect.max.x - inset * 0.6, rect.min.y + band_h),
+    );
+    painter.rect_filled(
+        sheen_rect,
+        CornerRadius::same(((radius * 0.5).clamp(4.0, 14.0)) as u8),
+        pal.glass_specular,
+    );
+
+    let edge_col = if hovered {
+        accent.map_or(pal.glass_edge, |c| c.gamma_multiply(0.9))
+    } else {
+        pal.glass_edge
+    };
+    painter.line_segment(
+        [
+            Pos2::new(rect.min.x + inset, rect.min.y + 1.2),
+            Pos2::new(rect.max.x - inset, rect.min.y + 1.2),
+        ],
+        Stroke::new(1.0_f32, edge_col),
+    );
+
+    if let Some(col) = accent {
+        let halo_rect = Rect::from_min_max(
+            Pos2::new(rect.min.x + inset, rect.min.y + 2.0),
+            Pos2::new(rect.max.x - inset, rect.min.y + 9.0),
+        );
+        painter.rect_filled(halo_rect, CornerRadius::same(4), col.gamma_multiply(0.14));
+        let rail = Rect::from_min_max(
+            Pos2::new(rect.min.x + inset + 2.0, rect.min.y + 2.0),
+            Pos2::new(rect.max.x - inset - 2.0, rect.min.y + 4.4),
+        );
+        painter.rect_filled(
+            rail,
+            CornerRadius::same(2),
+            col.gamma_multiply(if hovered { 1.0 } else { 0.85 }),
+        );
+    }
+
+    if hovered {
+        let rim_col = accent.map_or(pal.border_glow, |c| c.gamma_multiply(0.55));
+        painter.rect_stroke(
+            rect,
+            CornerRadius::same(radius.clamp(0.0, 255.0) as u8),
+            Stroke::new(1.2_f32, rim_col),
+            StrokeKind::Inside,
+        );
+    }
+}
+
 fn apply_physics_visuals(ctx: &egui::Context, pal: &Palette) {
     let mut style = (*ctx.style()).clone();
     style.spacing.item_spacing = Vec2::new(7.0, 6.0);
-    style.spacing.button_padding = Vec2::new(9.0, 5.0);
-    style.spacing.window_margin = Margin::same(14);
+    style.spacing.button_padding = Vec2::new(10.0, 6.0);
+    style.spacing.window_margin = Margin::same(16);
     style.spacing.scroll = egui::style::ScrollStyle {
         floating: true,
         bar_width: 6.0,
@@ -2620,30 +2818,31 @@ fn apply_physics_visuals(ctx: &egui::Context, pal: &Palette) {
     } else {
         egui::Visuals::light()
     };
+    let modal_fill = Color32::from_rgba_unmultiplied(pal.panel.r(), pal.panel.g(), pal.panel.b(), 236);
     v.dark_mode = pal.theme.is_dark();
-    v.panel_fill = pal.panel;
-    v.window_fill = pal.card;
+    v.panel_fill = pal.glass_panel;
+    v.window_fill = modal_fill;
     v.extreme_bg_color = pal.canvas;
-    v.faint_bg_color = pal.card;
-    v.window_corner_radius = CornerRadius::same(10);
-    v.menu_corner_radius = CornerRadius::same(8);
-    v.window_stroke = Stroke::new(1.0_f32, pal.border_glow);
+    v.faint_bg_color = pal.glass_card;
+    v.window_corner_radius = CornerRadius::same(16);
+    v.menu_corner_radius = CornerRadius::same(12);
+    v.window_stroke = Stroke::new(1.0_f32, pal.glass_edge);
     v.window_shadow = Shadow {
-        offset: [0, 8],
-        blur: 24,
+        offset: [0, 12],
+        blur: 32,
         spread: 0,
-        color: Color32::from_rgba_unmultiplied(0, 0, 0, if pal.theme.is_dark() { 145 } else { 36 }),
+        color: pal.shadow,
     };
 
-    let r = CornerRadius::same(6);
+    let r = CornerRadius::same(10);
     v.widgets.noninteractive.corner_radius = r;
-    v.widgets.noninteractive.bg_fill = pal.card;
+    v.widgets.noninteractive.bg_fill = pal.glass_card;
     v.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, pal.border);
     v.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, pal.secondary);
 
     v.widgets.inactive.corner_radius = r;
     v.widgets.inactive.bg_fill = pal.widget;
-    v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, pal.border);
+    v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, pal.glass_edge);
     v.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, pal.text);
 
     v.widgets.hovered.corner_radius = r;
@@ -2668,6 +2867,32 @@ fn apply_physics_visuals(ctx: &egui::Context, pal: &Palette) {
 }
 
 fn paint_physics_backdrop(painter: &egui::Painter, rect: Rect, pal: &Palette) {
+    let w = rect.width();
+    let h = rect.height();
+    let scale = w.min(h);
+    let peak = if pal.theme.is_dark() { 26 } else { 38 };
+    paint_caustic_orb(
+        painter,
+        Pos2::new(rect.min.x + w * 0.16, rect.min.y + h * 0.20),
+        scale * 0.56,
+        pal.aura_a,
+        peak,
+    );
+    paint_caustic_orb(
+        painter,
+        Pos2::new(rect.min.x + w * 0.84, rect.min.y + h * 0.26),
+        scale * 0.58,
+        pal.aura_b,
+        peak.saturating_sub(4),
+    );
+    paint_caustic_orb(
+        painter,
+        Pos2::new(rect.min.x + w * 0.48, rect.min.y + h * 0.88),
+        scale * 0.62,
+        pal.aura_c,
+        peak.saturating_sub(6),
+    );
+
     let minor = 44.0_f32;
     let major = minor * 4.0_f32;
 
@@ -2704,6 +2929,24 @@ fn paint_physics_backdrop(painter: &egui::Painter, rect: Rect, pal: &Palette) {
         );
         y += minor;
     }
+
+    let cross_stroke = Stroke::new(1.0_f32, pal.grid_major);
+    let mut cx = (rect.min.x / major).ceil() * major;
+    while cx < rect.max.x {
+        let mut cy = (rect.min.y / major).ceil() * major;
+        while cy < rect.max.y {
+            painter.line_segment(
+                [Pos2::new(cx - 3.0, cy), Pos2::new(cx + 3.0, cy)],
+                cross_stroke,
+            );
+            painter.line_segment(
+                [Pos2::new(cx, cy - 3.0), Pos2::new(cx, cy + 3.0)],
+                cross_stroke,
+            );
+            cy += major;
+        }
+        cx += major;
+    }
 }
 
 fn paint_physics_emblem(painter: &egui::Painter, rect: Rect, accent: Color32, core: Color32) {
@@ -2737,10 +2980,10 @@ fn render_status_badge(ui: &mut egui::Ui, pal: &Palette, status: AppStatus) {
         AppStatus::Error => ("▲", "SYNC ERROR", pal.err),
     };
     Frame::new()
-        .fill(color.gamma_multiply(0.14))
-        .stroke(Stroke::new(1.0_f32, color.gamma_multiply(0.45)))
-        .corner_radius(CornerRadius::same(10))
-        .inner_margin(Margin::symmetric(8, 2))
+        .fill(color.gamma_multiply(0.16))
+        .stroke(Stroke::new(1.0_f32, color.gamma_multiply(0.50)))
+        .corner_radius(CornerRadius::same(12))
+        .inner_margin(Margin::symmetric(9, 2))
         .show(ui, |ui| {
             ui.label(
                 RichText::new(format!("{} {}", dot, label))
