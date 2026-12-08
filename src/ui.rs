@@ -195,25 +195,25 @@ impl Palette {
         match theme {
             ResolvedTheme::Obsidian => Self {
                 theme,
-                canvas: Color32::from_rgb(6, 10, 18),
-                panel: Color32::from_rgb(13, 19, 32),
-                glass_panel: Color32::from_rgba_unmultiplied(15, 22, 37, 200),
-                glass_card: Color32::from_rgba_unmultiplied(20, 30, 49, 174),
-                widget: Color32::from_rgba_unmultiplied(255, 255, 255, 16),
-                widget_hover: Color32::from_rgba_unmultiplied(255, 255, 255, 30),
-                border: Color32::from_rgba_unmultiplied(186, 220, 255, 36),
-                border_glow: Color32::from_rgba_unmultiplied(170, 225, 255, 76),
-                glass_edge: Color32::from_rgba_unmultiplied(230, 245, 255, 68),
-                glass_specular: Color32::from_rgba_unmultiplied(255, 255, 255, 14),
+                canvas: Color32::from_rgb(7, 10, 17),
+                panel: Color32::from_rgb(11, 15, 25),
+                glass_panel: Color32::from_rgba_unmultiplied(15, 21, 34, 224),
+                glass_card: Color32::from_rgba_unmultiplied(17, 24, 38, 214),
+                widget: Color32::from_rgba_unmultiplied(255, 255, 255, 14),
+                widget_hover: Color32::from_rgba_unmultiplied(255, 255, 255, 26),
+                border: Color32::from_rgba_unmultiplied(255, 255, 255, 22),
+                border_glow: Color32::from_rgba_unmultiplied(186, 224, 255, 52),
+                glass_edge: Color32::from_rgba_unmultiplied(255, 255, 255, 42),
+                glass_specular: Color32::from_rgba_unmultiplied(255, 255, 255, 16),
                 aura_a: Color32::from_rgb(56, 189, 248),
-                aura_b: Color32::from_rgb(139, 92, 246),
+                aura_b: Color32::from_rgb(99, 102, 241),
                 aura_c: Color32::from_rgb(20, 184, 166),
-                shadow: Color32::from_rgba_unmultiplied(0, 4, 14, 138),
-                grid_minor: Color32::from_rgba_unmultiplied(125, 211, 252, 8),
-                grid_major: Color32::from_rgba_unmultiplied(125, 211, 252, 18),
-                text: Color32::from_rgb(238, 245, 255),
-                secondary: Color32::from_rgb(174, 192, 216),
-                muted: Color32::from_rgb(120, 142, 170),
+                shadow: Color32::from_rgba_unmultiplied(0, 2, 10, 115),
+                grid_minor: Color32::from_rgba_unmultiplied(148, 198, 255, 5),
+                grid_major: Color32::from_rgba_unmultiplied(148, 198, 255, 12),
+                text: Color32::from_rgb(238, 244, 252),
+                secondary: Color32::from_rgb(172, 188, 212),
+                muted: Color32::from_rgb(118, 138, 166),
                 accent: Color32::from_rgb(56, 189, 248),
                 cta_bg: Color32::from_rgb(56, 189, 248),
                 cta_fg: Color32::from_rgb(7, 13, 22),
@@ -225,22 +225,22 @@ impl Palette {
             },
             ResolvedTheme::Blueprint => Self {
                 theme,
-                canvas: Color32::from_rgb(5, 16, 36),
-                panel: Color32::from_rgb(10, 25, 52),
-                glass_panel: Color32::from_rgba_unmultiplied(11, 29, 60, 200),
-                glass_card: Color32::from_rgba_unmultiplied(15, 38, 76, 174),
-                widget: Color32::from_rgba_unmultiplied(186, 230, 253, 22),
-                widget_hover: Color32::from_rgba_unmultiplied(186, 230, 253, 40),
-                border: Color32::from_rgba_unmultiplied(125, 211, 252, 44),
-                border_glow: Color32::from_rgba_unmultiplied(145, 222, 255, 92),
-                glass_edge: Color32::from_rgba_unmultiplied(212, 242, 255, 76),
-                glass_specular: Color32::from_rgba_unmultiplied(224, 244, 255, 16),
+                canvas: Color32::from_rgb(5, 14, 32),
+                panel: Color32::from_rgb(9, 22, 46),
+                glass_panel: Color32::from_rgba_unmultiplied(12, 28, 58, 224),
+                glass_card: Color32::from_rgba_unmultiplied(14, 34, 68, 214),
+                widget: Color32::from_rgba_unmultiplied(186, 230, 253, 18),
+                widget_hover: Color32::from_rgba_unmultiplied(186, 230, 253, 34),
+                border: Color32::from_rgba_unmultiplied(148, 214, 255, 28),
+                border_glow: Color32::from_rgba_unmultiplied(148, 220, 255, 68),
+                glass_edge: Color32::from_rgba_unmultiplied(205, 238, 255, 48),
+                glass_specular: Color32::from_rgba_unmultiplied(224, 244, 255, 18),
                 aura_a: Color32::from_rgb(56, 189, 248),
                 aura_b: Color32::from_rgb(99, 102, 241),
                 aura_c: Color32::from_rgb(52, 211, 153),
-                shadow: Color32::from_rgba_unmultiplied(2, 8, 24, 148),
-                grid_minor: Color32::from_rgba_unmultiplied(125, 211, 252, 13),
-                grid_major: Color32::from_rgba_unmultiplied(125, 211, 252, 28),
+                shadow: Color32::from_rgba_unmultiplied(2, 6, 20, 128),
+                grid_minor: Color32::from_rgba_unmultiplied(125, 211, 252, 9),
+                grid_major: Color32::from_rgba_unmultiplied(125, 211, 252, 20),
                 text: Color32::from_rgb(228, 244, 255),
                 secondary: Color32::from_rgb(168, 206, 242),
                 muted: Color32::from_rgb(118, 160, 208),
@@ -255,22 +255,22 @@ impl Palette {
             },
             ResolvedTheme::Paper => Self {
                 theme,
-                canvas: Color32::from_rgb(225, 236, 249),
-                panel: Color32::from_rgb(239, 245, 253),
-                glass_panel: Color32::from_rgba_unmultiplied(245, 250, 255, 208),
-                glass_card: Color32::from_rgba_unmultiplied(255, 255, 255, 192),
-                widget: Color32::from_rgba_unmultiplied(255, 255, 255, 158),
-                widget_hover: Color32::from_rgba_unmultiplied(255, 255, 255, 232),
-                border: Color32::from_rgba_unmultiplied(148, 174, 208, 92),
+                canvas: Color32::from_rgb(232, 239, 249),
+                panel: Color32::from_rgb(242, 247, 253),
+                glass_panel: Color32::from_rgba_unmultiplied(250, 252, 255, 230),
+                glass_card: Color32::from_rgba_unmultiplied(255, 255, 255, 218),
+                widget: Color32::from_rgba_unmultiplied(255, 255, 255, 178),
+                widget_hover: Color32::from_rgba_unmultiplied(255, 255, 255, 240),
+                border: Color32::from_rgba_unmultiplied(148, 174, 208, 86),
                 border_glow: Color32::from_rgba_unmultiplied(255, 255, 255, 220),
-                glass_edge: Color32::from_rgba_unmultiplied(255, 255, 255, 238),
-                glass_specular: Color32::from_rgba_unmultiplied(255, 255, 255, 92),
+                glass_edge: Color32::from_rgba_unmultiplied(255, 255, 255, 235),
+                glass_specular: Color32::from_rgba_unmultiplied(255, 255, 255, 68),
                 aura_a: Color32::from_rgb(56, 189, 248),
                 aura_b: Color32::from_rgb(167, 139, 250),
                 aura_c: Color32::from_rgb(52, 211, 153),
-                shadow: Color32::from_rgba_unmultiplied(30, 58, 110, 28),
-                grid_minor: Color32::from_rgba_unmultiplied(37, 99, 235, 10),
-                grid_major: Color32::from_rgba_unmultiplied(37, 99, 235, 20),
+                shadow: Color32::from_rgba_unmultiplied(30, 58, 110, 24),
+                grid_minor: Color32::from_rgba_unmultiplied(37, 99, 235, 8),
+                grid_major: Color32::from_rgba_unmultiplied(37, 99, 235, 16),
                 text: Color32::from_rgb(18, 28, 44),
                 secondary: Color32::from_rgb(62, 78, 104),
                 muted: Color32::from_rgb(94, 112, 138),
@@ -767,33 +767,13 @@ impl LauncherApp {
         egui::TopBottomPanel::top("top_header")
             .frame(
                 Frame::new()
-                    .fill(pal.glass_panel)
+                    .fill(pal.panel)
                     .inner_margin(Margin::symmetric(18, 10))
                     .stroke(Stroke::new(1.0_f32, pal.border)),
             )
             .show(ctx, |ui| {
-                let header_rect = ui.max_rect();
-                paint_caustic_orb(
-                    ui.painter(),
-                    Pos2::new(header_rect.min.x + 120.0, header_rect.center().y),
-                    150.0,
-                    pal.aura_a,
-                    if pal.theme.is_dark() { 20 } else { 28 },
-                );
-                paint_caustic_orb(
-                    ui.painter(),
-                    Pos2::new(header_rect.max.x - 160.0, header_rect.center().y),
-                    160.0,
-                    pal.aura_b,
-                    if pal.theme.is_dark() { 16 } else { 22 },
-                );
-                ui.painter().line_segment(
-                    [
-                        Pos2::new(header_rect.min.x, header_rect.min.y + 1.0),
-                        Pos2::new(header_rect.max.x, header_rect.min.y + 1.0),
-                    ],
-                    Stroke::new(1.0_f32, pal.glass_edge),
-                );
+                let header_rect = ui.max_rect().expand2(Vec2::new(18.0, 10.0));
+                paint_glass_sheen(ui.painter(), header_rect, 0.0, None, pal, false);
 
                 ui.horizontal(|ui| {
                     // Liquid crystal orbital emblem
@@ -1027,12 +1007,12 @@ impl LauncherApp {
         egui::TopBottomPanel::bottom("bottom_footer")
             .frame(
                 Frame::new()
-                    .fill(pal.glass_panel)
+                    .fill(pal.panel)
                     .inner_margin(Margin::symmetric(18, 7))
                     .stroke(Stroke::new(1.0_f32, pal.border)),
             )
             .show(ctx, |ui| {
-                let rect = ui.max_rect();
+                let rect = ui.max_rect().expand2(Vec2::new(18.0, 7.0));
                 ui.painter().line_segment(
                     [
                         Pos2::new(rect.min.x, rect.min.y + 1.0),
@@ -1510,10 +1490,10 @@ impl LauncherApp {
             return;
         }
 
-        let avail = ui.available_width();
-        let gap = 14.0;
+        let avail = (ui.available_width() - 8.0).max(220.0);
+        let gap = 12.0;
         let cols = grid_column_count(avail, gap);
-        let card_w = (avail - gap * (cols as f32 - 1.0)) / cols as f32;
+        let card_w = ((avail - gap * (cols as f32 - 1.0)) / cols as f32).floor();
 
         for chunk in ids.chunks(cols) {
             ui.horizontal_top(|ui| {
@@ -1567,7 +1547,9 @@ impl LauncherApp {
             pal.shadow,
         )
         .show(ui, |ui| {
-                ui.set_width((width - 32.0).max(200.0));
+                let inner_w = (width - 36.0).max(200.0);
+                ui.set_width(inner_w);
+                ui.set_max_width(inner_w);
 
                 // Top instrument strip: LAB pill + discipline + GitHub link
                 ui.horizontal(|ui| {
@@ -1609,15 +1591,15 @@ impl LauncherApp {
 
                 ui.add_space(12.0);
 
-                // Liquid lens icon housing + Title + Solver specs
+                // Crystal icon pedestal + Title + Solver specs
                 ui.horizontal(|ui| {
                     if let Some(tex) = &icon {
                         let (rect, _) =
                             ui.allocate_exact_size(Vec2::splat(60.0), Sense::hover());
                         ui.painter().rect_filled(
                             rect,
-                            CornerRadius::same(14),
-                            Color32::from_rgba_unmultiplied(8, 12, 22, 210),
+                            CornerRadius::same(13),
+                            Color32::from_rgba_unmultiplied(9, 13, 22, 232),
                         );
                         ui.painter().image(
                             tex.id(),
@@ -1625,23 +1607,19 @@ impl LauncherApp {
                             Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
                             Color32::WHITE,
                         );
-                        ui.painter().rect_filled(
-                            Rect::from_min_max(
-                                Pos2::new(rect.min.x + 5.0, rect.min.y + 3.0),
-                                Pos2::new(rect.max.x - 5.0, rect.min.y + 18.0),
-                            ),
-                            CornerRadius::same(10),
-                            Color32::from_rgba_unmultiplied(255, 255, 255, 22),
-                        );
                         ui.painter().rect_stroke(
                             rect,
-                            CornerRadius::same(14),
-                            Stroke::new(1.0_f32, accent.gamma_multiply(0.58)),
+                            CornerRadius::same(13),
+                            Stroke::new(1.0_f32, accent.gamma_multiply(0.45)),
                             StrokeKind::Inside,
                         );
                     }
-                    ui.add_space(8.0);
+                    ui.add_space(4.0);
                     ui.vertical(|ui| {
+                        let text_w = (inner_w - 76.0).max(110.0);
+                        ui.set_width(text_w);
+                        ui.set_max_width(text_w);
+                        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
                         ui.spacing_mut().item_spacing.y = 2.0;
                         ui.horizontal_wrapped(|ui| {
                             ui.spacing_mut().item_spacing.x = 0.0;
@@ -1769,8 +1747,8 @@ impl LauncherApp {
                             let has_2d = id == AppId::LiquidRust
                                 && installed.is_some()
                                 && !matches!(status, AppStatus::UpdateAvailable);
-                            let extra_w = if has_2d { 88.0 } else { 40.0 };
-                            let main_w = (ui.available_width() - extra_w).max(110.0);
+                            let extra_w = if has_2d { 102.0 } else { 50.0 };
+                            let main_w = (inner_w - extra_w).max(100.0);
 
                             match status {
                                 AppStatus::NotInstalled => {
@@ -2724,17 +2702,34 @@ fn paint_caustic_orb(
     if !radius.is_finite() || radius <= 2.0 || peak_alpha == 0 {
         return;
     }
-    const RINGS: usize = 7;
-    for i in (0..RINGS).rev() {
-        let t = (i + 1) as f32 / RINGS as f32;
-        let falloff = (1.0 - (i as f32 / RINGS as f32)).powi(2);
-        let alpha = ((peak_alpha as f32) * falloff).round().clamp(1.0, 255.0) as u8;
-        painter.circle_filled(
-            center,
-            radius * t,
-            Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), alpha),
+    const SEGMENTS: u32 = 40;
+    let mid_alpha = ((peak_alpha as f32) * 0.36).round() as u8;
+    let c0 = Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), peak_alpha);
+    let c1 = Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), mid_alpha);
+    let c2 = Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 0);
+
+    let mut mesh = egui::Mesh::default();
+    mesh.colored_vertex(center, c0);
+    for i in 0..SEGMENTS {
+        let angle = (i as f32 / SEGMENTS as f32) * TAU;
+        let (sa, ca) = angle.sin_cos();
+        mesh.colored_vertex(
+            Pos2::new(center.x + radius * 0.45 * ca, center.y + radius * 0.45 * sa),
+            c1,
         );
+        mesh.colored_vertex(Pos2::new(center.x + radius * ca, center.y + radius * sa), c2);
     }
+    for i in 0..SEGMENTS {
+        let next = (i + 1) % SEGMENTS;
+        let m0 = 1 + i * 2;
+        let o0 = m0 + 1;
+        let m1 = 1 + next * 2;
+        let o1 = m1 + 1;
+        mesh.add_triangle(0, m0, m1);
+        mesh.add_triangle(m0, o0, o1);
+        mesh.add_triangle(m0, o1, m1);
+    }
+    painter.add(mesh);
 }
 
 fn paint_glass_sheen(
@@ -2748,45 +2743,44 @@ fn paint_glass_sheen(
     if rect.width() < 28.0 || rect.height() < 16.0 {
         return;
     }
-    let inset = (radius * 0.55).max(10.0).min(rect.width() * 0.25);
-    let band_h = (rect.height() * 0.20).clamp(10.0, 22.0);
-    let sheen_rect = Rect::from_min_max(
-        Pos2::new(rect.min.x + inset * 0.6, rect.min.y + 1.5),
-        Pos2::new(rect.max.x - inset * 0.6, rect.min.y + band_h),
-    );
-    painter.rect_filled(
-        sheen_rect,
-        CornerRadius::same(((radius * 0.5).clamp(4.0, 14.0)) as u8),
-        pal.glass_specular,
-    );
+    let inset = (radius * 0.55).max(12.0).min(rect.width() * 0.25);
+    let band_h = (rect.height() * 0.16).clamp(10.0, 26.0);
+    let x0 = rect.min.x + inset * 0.45;
+    let x1 = rect.max.x - inset * 0.45;
+    let y0 = rect.min.y + 1.0;
+    let y1 = y0 + band_h;
+
+    let top_col = pal.glass_specular;
+    let bot_col = Color32::from_rgba_unmultiplied(top_col.r(), top_col.g(), top_col.b(), 0);
+    let mut sheen = egui::Mesh::default();
+    sheen.colored_vertex(Pos2::new(x0, y0), top_col);
+    sheen.colored_vertex(Pos2::new(x1, y0), top_col);
+    sheen.colored_vertex(Pos2::new(x1, y1), bot_col);
+    sheen.colored_vertex(Pos2::new(x0, y1), bot_col);
+    sheen.add_triangle(0, 1, 2);
+    sheen.add_triangle(0, 2, 3);
+    painter.add(sheen);
 
     let edge_col = if hovered {
-        accent.map_or(pal.glass_edge, |c| c.gamma_multiply(0.9))
+        accent.map_or(pal.glass_edge, |c| c.gamma_multiply(0.85))
     } else {
         pal.glass_edge
     };
     painter.line_segment(
         [
-            Pos2::new(rect.min.x + inset, rect.min.y + 1.2),
-            Pos2::new(rect.max.x - inset, rect.min.y + 1.2),
+            Pos2::new(rect.min.x + inset, rect.min.y + 1.0),
+            Pos2::new(rect.max.x - inset, rect.min.y + 1.0),
         ],
         Stroke::new(1.0_f32, edge_col),
     );
 
     if let Some(col) = accent {
-        let halo_rect = Rect::from_min_max(
-            Pos2::new(rect.min.x + inset, rect.min.y + 2.0),
-            Pos2::new(rect.max.x - inset, rect.min.y + 9.0),
-        );
-        painter.rect_filled(halo_rect, CornerRadius::same(4), col.gamma_multiply(0.14));
-        let rail = Rect::from_min_max(
-            Pos2::new(rect.min.x + inset + 2.0, rect.min.y + 2.0),
-            Pos2::new(rect.max.x - inset - 2.0, rect.min.y + 4.4),
-        );
-        painter.rect_filled(
-            rail,
-            CornerRadius::same(2),
-            col.gamma_multiply(if hovered { 1.0 } else { 0.85 }),
+        painter.line_segment(
+            [
+                Pos2::new(rect.min.x + inset + 6.0, rect.min.y + 2.2),
+                Pos2::new(rect.max.x - inset - 6.0, rect.min.y + 2.2),
+            ],
+            Stroke::new(1.6_f32, col.gamma_multiply(if hovered { 0.95 } else { 0.68 })),
         );
     }
 
@@ -2870,27 +2864,27 @@ fn paint_physics_backdrop(painter: &egui::Painter, rect: Rect, pal: &Palette) {
     let w = rect.width();
     let h = rect.height();
     let scale = w.min(h);
-    let peak = if pal.theme.is_dark() { 26 } else { 38 };
+    let peak = if pal.theme.is_dark() { 34 } else { 44 };
     paint_caustic_orb(
         painter,
-        Pos2::new(rect.min.x + w * 0.16, rect.min.y + h * 0.20),
-        scale * 0.56,
+        Pos2::new(rect.min.x + w * 0.14, rect.min.y + h * 0.16),
+        scale * 0.72,
         pal.aura_a,
         peak,
     );
     paint_caustic_orb(
         painter,
-        Pos2::new(rect.min.x + w * 0.84, rect.min.y + h * 0.26),
-        scale * 0.58,
+        Pos2::new(rect.min.x + w * 0.86, rect.min.y + h * 0.22),
+        scale * 0.74,
         pal.aura_b,
-        peak.saturating_sub(4),
+        peak.saturating_sub(6),
     );
     paint_caustic_orb(
         painter,
-        Pos2::new(rect.min.x + w * 0.48, rect.min.y + h * 0.88),
-        scale * 0.62,
+        Pos2::new(rect.min.x + w * 0.48, rect.min.y + h * 0.90),
+        scale * 0.78,
         pal.aura_c,
-        peak.saturating_sub(6),
+        peak.saturating_sub(8),
     );
 
     let minor = 44.0_f32;
@@ -3155,9 +3149,18 @@ fn shorten_home(path: &Path) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{grid_column_count, sync_button_mode, SelfUpdatePhase, SyncButtonMode};
+    use super::{
+        apply_physics_visuals, grid_column_count, sync_button_mode, AppPhase, AppRuntime,
+        LauncherApp, Palette, ResolvedTheme, SelfUpdatePhase, SyncButtonMode,
+    };
+    use crate::catalog::AppId;
+    use crate::installer::DetectedInstall;
     use crate::release::ReleaseInfo;
+    use crate::state::{FilterTab, InstallKind, LauncherState};
+    use eframe::egui::{self, Frame, Margin};
+    use std::collections::HashMap;
     use std::path::PathBuf;
+    use std::sync::mpsc;
 
     fn sample_release() -> ReleaseInfo {
         ReleaseInfo {
@@ -3187,6 +3190,93 @@ mod tests {
         assert_eq!(grid_column_count(1731.0, gap), 5);
         assert_eq!(grid_column_count(2080.0, gap), 6);
         assert_eq!(grid_column_count(2429.0, gap), 7);
+
+        let tight_gap = 12.0;
+        for w in [720.0_f32, 1080.0, 1440.0, 1956.0, 2520.0] {
+            let cols = grid_column_count(w, tight_gap);
+            let card_w = ((w - tight_gap * (cols as f32 - 1.0)) / cols as f32).floor();
+            assert!(
+                card_w * cols as f32 + tight_gap * (cols as f32 - 1.0) <= w,
+                "overflow at w={w}: cols={cols}, card_w={card_w}"
+            );
+        }
+    }
+
+    #[test]
+    fn rendered_cards_stay_within_viewport_width() {
+        let ctx = egui::Context::default();
+        ctx.set_pixels_per_point(1.0);
+
+        let (tx, rx) = mpsc::channel();
+        let mut apps = HashMap::new();
+        for id in AppId::ALL {
+            apps.insert(
+                id,
+                AppRuntime {
+                    meta: id.meta(),
+                    installed: Some(DetectedInstall {
+                        version: "1.0.0".to_string(),
+                        path: PathBuf::from("/tmp/app"),
+                        kind: InstallKind::Binary,
+                        writable: true,
+                        sha256_verified: true,
+                        shadowed_paths: Vec::new(),
+                    }),
+                    release: None,
+                    phase: AppPhase::Idle,
+                    cancel: None,
+                    icon: None,
+                },
+            );
+        }
+
+        let mut app = LauncherApp {
+            state: LauncherState::default(),
+            apps,
+            tx,
+            rx,
+            filter: FilterTab::All,
+            search: String::new(),
+            details_app: None,
+            show_settings: false,
+            install_dir_input: String::new(),
+            banner_message: None,
+            initial_check_triggered: true,
+            self_update: SelfUpdatePhase::Idle,
+            self_cancel: None,
+            self_restart_after: false,
+            self_banner_dismissed: false,
+        };
+
+        let pal = Palette::for_theme(ResolvedTheme::Obsidian);
+        apply_physics_visuals(&ctx, &pal);
+
+        for vp_w in [1080.0_f32, 1440.0, 1920.0, 2000.0, 2560.0] {
+            let raw = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::Vec2::new(vp_w, 1250.0),
+                )),
+                ..Default::default()
+            };
+            let mut panel_right = 0.0_f32;
+            let mut content_right = 0.0_f32;
+            let _ = ctx.run(raw, |ctx| {
+                egui::CentralPanel::default()
+                    .frame(Frame::new().fill(pal.canvas).inner_margin(Margin::same(18)))
+                    .show(ctx, |ui| {
+                        panel_right = ui.max_rect().max.x;
+                        egui::ScrollArea::vertical().show(ui, |ui| {
+                            app.render_grid(ui, ctx, &pal, &AppId::ALL);
+                            content_right = ui.min_rect().max.x;
+                        });
+                    });
+            });
+            assert!(
+                content_right <= panel_right + 0.5,
+                "cards overflowed viewport at vp_w={vp_w}: content_right={content_right}, panel_right={panel_right}"
+            );
+        }
     }
 
     #[test]
