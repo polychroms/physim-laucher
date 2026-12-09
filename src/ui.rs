@@ -195,18 +195,18 @@ impl Palette {
                 theme,
                 canvas: Color32::from_rgb(7, 9, 17),
                 panel: Color32::from_rgb(13, 16, 28),
-                glass_panel: Color32::from_rgba_unmultiplied(24, 31, 48, 184),
-                glass_card: Color32::from_rgba_unmultiplied(12, 16, 28, 224),
-                widget: Color32::from_rgba_unmultiplied(255, 255, 255, 11),
+                glass_panel: Color32::from_rgba_unmultiplied(15, 19, 34, 214),
+                glass_card: Color32::from_rgba_unmultiplied(12, 16, 28, 232),
+                widget: Color32::from_rgba_unmultiplied(255, 255, 255, 10),
                 widget_hover: Color32::from_rgba_unmultiplied(255, 255, 255, 22),
-                border: Color32::from_rgba_unmultiplied(255, 255, 255, 24),
-                border_glow: Color32::from_rgba_unmultiplied(210, 224, 255, 64),
-                glass_edge: Color32::from_rgb(220, 232, 255),
-                glass_specular: Color32::from_rgb(190, 208, 246),
+                border: Color32::from_rgba_unmultiplied(255, 255, 255, 22),
+                border_glow: Color32::from_rgba_unmultiplied(216, 228, 255, 76),
+                glass_edge: Color32::from_rgba_unmultiplied(220, 232, 255, 86),
+                glass_specular: Color32::from_rgba_unmultiplied(210, 224, 255, 26),
                 aura_a: Color32::from_rgb(56, 189, 248),
                 aura_b: Color32::from_rgb(124, 58, 237),
                 aura_c: Color32::from_rgb(30, 64, 175),
-                shadow: Color32::from_rgba_unmultiplied(0, 2, 10, 125),
+                shadow: Color32::from_rgba_unmultiplied(0, 2, 10, 140),
                 text: Color32::from_rgb(243, 246, 252),
                 secondary: Color32::from_rgb(164, 174, 194),
                 muted: Color32::from_rgb(104, 116, 140),
@@ -223,18 +223,18 @@ impl Palette {
                 theme,
                 canvas: Color32::from_rgb(5, 11, 26),
                 panel: Color32::from_rgb(9, 20, 44),
-                glass_panel: Color32::from_rgba_unmultiplied(20, 38, 76, 184),
-                glass_card: Color32::from_rgba_unmultiplied(11, 22, 48, 224),
-                widget: Color32::from_rgba_unmultiplied(186, 230, 253, 14),
-                widget_hover: Color32::from_rgba_unmultiplied(186, 230, 253, 28),
-                border: Color32::from_rgba_unmultiplied(180, 224, 255, 28),
-                border_glow: Color32::from_rgba_unmultiplied(185, 228, 255, 76),
-                glass_edge: Color32::from_rgb(195, 232, 255),
-                glass_specular: Color32::from_rgb(175, 220, 255),
+                glass_panel: Color32::from_rgba_unmultiplied(12, 24, 54, 214),
+                glass_card: Color32::from_rgba_unmultiplied(10, 21, 46, 232),
+                widget: Color32::from_rgba_unmultiplied(186, 230, 253, 13),
+                widget_hover: Color32::from_rgba_unmultiplied(186, 230, 253, 26),
+                border: Color32::from_rgba_unmultiplied(180, 224, 255, 26),
+                border_glow: Color32::from_rgba_unmultiplied(185, 228, 255, 80),
+                glass_edge: Color32::from_rgba_unmultiplied(195, 232, 255, 90),
+                glass_specular: Color32::from_rgba_unmultiplied(175, 220, 255, 28),
                 aura_a: Color32::from_rgb(56, 189, 248),
                 aura_b: Color32::from_rgb(79, 70, 229),
                 aura_c: Color32::from_rgb(14, 165, 233),
-                shadow: Color32::from_rgba_unmultiplied(2, 6, 20, 135),
+                shadow: Color32::from_rgba_unmultiplied(2, 6, 20, 140),
                 text: Color32::from_rgb(232, 244, 255),
                 secondary: Color32::from_rgb(166, 202, 240),
                 muted: Color32::from_rgb(112, 154, 202),
@@ -251,14 +251,14 @@ impl Palette {
                 theme,
                 canvas: Color32::from_rgb(235, 241, 249),
                 panel: Color32::from_rgb(245, 249, 254),
-                glass_panel: Color32::from_rgba_unmultiplied(255, 255, 255, 206),
-                glass_card: Color32::from_rgba_unmultiplied(255, 255, 255, 218),
+                glass_panel: Color32::from_rgba_unmultiplied(255, 255, 255, 214),
+                glass_card: Color32::from_rgba_unmultiplied(255, 255, 255, 224),
                 widget: Color32::from_rgba_unmultiplied(255, 255, 255, 165),
                 widget_hover: Color32::from_rgba_unmultiplied(255, 255, 255, 236),
                 border: Color32::from_rgba_unmultiplied(148, 168, 198, 96),
                 border_glow: Color32::from_rgba_unmultiplied(255, 255, 255, 225),
-                glass_edge: Color32::from_rgb(255, 255, 255),
-                glass_specular: Color32::from_rgb(255, 255, 255),
+                glass_edge: Color32::from_rgba_unmultiplied(255, 255, 255, 195),
+                glass_specular: Color32::from_rgba_unmultiplied(255, 255, 255, 58),
                 aura_a: Color32::from_rgb(56, 189, 248),
                 aura_b: Color32::from_rgb(167, 139, 250),
                 aura_c: Color32::from_rgb(52, 211, 153),
@@ -757,7 +757,7 @@ impl LauncherApp {
 
     fn render_top_bar(&mut self, ctx: &egui::Context, pal: &Palette) {
         let screen_w = ctx.screen_rect().width();
-        let pill_w = (screen_w - 48.0).clamp(480.0, 1180.0);
+        let pill_w = glass_content_width(screen_w);
 
         egui::Area::new(egui::Id::new("floating_glass_nav"))
             .order(egui::Order::Middle)
@@ -954,7 +954,14 @@ impl LauncherApp {
                                     } else {
                                         Color32::TRANSPARENT
                                     })
-                                    .stroke(Stroke::NONE)
+                                    .stroke(Stroke::new(
+                                        1.0_f32,
+                                        if active {
+                                            pal.border
+                                        } else {
+                                            Color32::TRANSPARENT
+                                        },
+                                    ))
                                     .corner_radius(CornerRadius::same(12)),
                                 );
                                 if btn.clicked() && !active {
@@ -971,7 +978,7 @@ impl LauncherApp {
 
     fn render_footer(&mut self, ctx: &egui::Context, pal: &Palette) {
         let screen_w = ctx.screen_rect().width();
-        let pill_w = (screen_w - 48.0).clamp(480.0, 1180.0);
+        let pill_w = glass_content_width(screen_w);
 
         egui::Area::new(egui::Id::new("floating_glass_footer"))
             .order(egui::Order::Middle)
@@ -995,7 +1002,10 @@ impl LauncherApp {
                         let installed_cnt =
                             self.apps.values().filter(|a| a.installed.is_some()).count();
                         let dot_color = if any_checking { pal.busy } else { pal.ok };
-                        ui.label(RichText::new("●").size(8.5).color(dot_color));
+                        let (dot_rect, _) =
+                            ui.allocate_exact_size(Vec2::splat(9.0), Sense::hover());
+                        ui.painter()
+                            .circle_filled(dot_rect.center(), 3.2_f32, dot_color);
 
                         let check_str = if any_checking {
                             "Syncing GitHub releases...".to_string()
@@ -1310,6 +1320,7 @@ impl LauncherApp {
             pal.shadow,
         )
         .show(ui, |ui| {
+                ui.set_width(ui.available_width());
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
                     for (tab, label, count) in [
@@ -1462,7 +1473,7 @@ impl LauncherApp {
             return;
         }
 
-        let avail = (ui.available_width() - 8.0).max(220.0);
+        let avail = ui.available_width().max(220.0);
         let gap = 14.0;
         let cols = grid_column_count(avail, gap);
         let card_w = ((avail - gap * (cols as f32 - 1.0)) / cols as f32).floor();
@@ -1519,10 +1530,11 @@ impl LauncherApp {
             pal.shadow,
         )
         .show(ui, |ui| {
-                let inner_w = (width - 40.0).max(200.0);
+                let inner_w = (width - 38.0).max(200.0);
                 ui.set_width(inner_w);
                 ui.set_max_width(inner_w);
                 ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+                let card_body_top = ui.cursor().min.y;
 
                 // Quiet micro-header: index + discipline + GitHub link
                 ui.horizontal(|ui| {
@@ -1636,7 +1648,8 @@ impl LauncherApp {
                         .color(accent.gamma_multiply(0.90)),
                 );
 
-                ui.add_space(12.0);
+                let used_h = ui.cursor().min.y - card_body_top;
+                ui.add_space((159.0 - used_h).max(12.0));
 
                 // Progress bar or action buttons
                 match &phase {
@@ -1685,10 +1698,14 @@ impl LauncherApp {
                             if ui
                                 .add_sized(
                                     [32.0, 32.0],
-                                    egui::Button::new(RichText::new("✕").color(pal.text))
-                                        .fill(pal.widget)
-                                        .stroke(Stroke::new(1.0_f32, pal.glass_edge))
-                                        .corner_radius(CornerRadius::same(10)),
+                                    egui::Button::new(
+                                        RichText::new("x")
+                                            .font(FontId::new(12.0, FontFamily::Monospace))
+                                            .color(pal.text),
+                                    )
+                                    .fill(pal.widget)
+                                    .stroke(Stroke::new(1.0_f32, pal.border))
+                                    .corner_radius(CornerRadius::same(10)),
                                 )
                                 .clicked()
                             {
@@ -1804,7 +1821,7 @@ impl LauncherApp {
                                             .add_sized(
                                                 [main_w, 34.0],
                                                 egui::Button::new(
-                                                    RichText::new(format!("Update v{} →", ver))
+                                                    RichText::new(format!("Update v{}", ver))
                                                         .size(12.0)
                                                         .strong()
                                                         .color(Color32::from_rgb(14, 18, 24)),
@@ -1842,7 +1859,7 @@ impl LauncherApp {
                                             .add_sized(
                                                 [main_w, 34.0],
                                                 egui::Button::new(
-                                                    RichText::new("Launch Lab →")
+                                                    RichText::new("Launch Lab")
                                                         .size(12.0)
                                                         .strong()
                                                         .color(accent),
@@ -2083,10 +2100,14 @@ impl LauncherApp {
                                         if ui
                                             .add_sized(
                                                 [30.0, 30.0],
-                                                egui::Button::new("✕")
-                                                    .fill(pal.widget)
-                                                    .stroke(Stroke::new(1.0_f32, pal.glass_edge))
-                                                    .corner_radius(CornerRadius::same(9)),
+                                                egui::Button::new(
+                                                    RichText::new("x")
+                                                        .font(FontId::new(12.0, FontFamily::Monospace))
+                                                        .color(pal.text),
+                                                )
+                                                .fill(pal.widget)
+                                                .stroke(Stroke::new(1.0_f32, pal.border))
+                                                .corner_radius(CornerRadius::same(9)),
                                             )
                                             .clicked()
                                         {
@@ -2111,10 +2132,14 @@ impl LauncherApp {
                                     } else {
                                         let menu_btn = ui.add_sized(
                                             [30.0, 30.0],
-                                            egui::Button::new("···")
-                                                .fill(pal.widget)
-                                                .stroke(Stroke::new(1.0_f32, pal.glass_edge))
-                                                .corner_radius(CornerRadius::same(9)),
+                                            egui::Button::new(
+                                                RichText::new("...")
+                                                    .font(FontId::new(11.0, FontFamily::Monospace))
+                                                    .color(pal.secondary),
+                                            )
+                                            .fill(pal.widget)
+                                            .stroke(Stroke::new(1.0_f32, pal.border))
+                                            .corner_radius(CornerRadius::same(9)),
                                         );
                                         menu_btn.context_menu(|ui| {
                                             render_app_menu_items(
@@ -2620,20 +2645,25 @@ impl eframe::App for LauncherApp {
             .show(ctx, |ui| {
                 paint_physics_backdrop(ui.painter(), ui.max_rect(), &pal);
                 let ids = self.visible_app_ids();
+                let content_w = glass_content_width(ctx.screen_rect().width());
                 egui::ScrollArea::vertical().show(ui, |ui| {
-                    Frame::new()
-                        .inner_margin(Margin::symmetric(24, 0))
-                        .show(ui, |ui| {
-                            ui.add_space(78.0);
-                            self.render_self_update_banner(ui, ctx, &pal);
-                            self.render_toolbar(ui, ctx, &pal);
-                            ui.add_space(18.0);
-                            match self.state.settings.view {
-                                ViewMode::Grid => self.render_grid(ui, ctx, &pal, &ids),
-                                ViewMode::Table => self.render_table(ui, ctx, &pal, &ids),
-                            }
-                            ui.add_space(72.0);
-                        });
+                    ui.add_space(78.0);
+                    ui.vertical_centered(|ui| {
+                        ui.allocate_ui_with_layout(
+                            Vec2::new(content_w, 0.0),
+                            Layout::top_down(Align::Min),
+                            |ui| {
+                                self.render_self_update_banner(ui, ctx, &pal);
+                                self.render_toolbar(ui, ctx, &pal);
+                                ui.add_space(18.0);
+                                match self.state.settings.view {
+                                    ViewMode::Grid => self.render_grid(ui, ctx, &pal, &ids),
+                                    ViewMode::Table => self.render_table(ui, ctx, &pal, &ids),
+                                }
+                            },
+                        );
+                    });
+                    ui.add_space(72.0);
                 });
             });
 
@@ -2756,6 +2786,10 @@ fn rounded_rect_points(rect: Rect, radius: f32) -> Vec<Pos2> {
     pts
 }
 
+fn glass_content_width(screen_w: f32) -> f32 {
+    (screen_w - 36.0).clamp(320.0, 1396.0)
+}
+
 fn paint_glass_sheen(
     painter: &egui::Painter,
     rect: Rect,
@@ -2769,26 +2803,29 @@ fn paint_glass_sheen(
     }
     let w = rect.width().max(1.0);
     let h = rect.height().max(1.0);
-    let outer = rounded_rect_points(rect.shrink(0.5), (radius - 0.5).max(0.0));
-    let inner_rim = rounded_rect_points(rect.shrink(1.8), (radius - 1.8).max(0.0));
+    let outer = rounded_rect_points(rect.shrink(0.4), (radius - 0.4).max(0.0));
+    let inner_rim = rounded_rect_points(rect.shrink(1.5), (radius - 1.5).max(0.0));
     let center = rect.center();
     let n = outer.len() as u32;
 
-    // Clipped interior corner specular refraction (top-right primary, top-left secondary).
+    // Clipped pixel-bounded corner specular refraction (gentle top-right + subtle top-left).
     let spec = pal.glass_specular;
-    let base_spec_a = spec.a() as f32 * if hovered { 1.35 } else { 1.0 };
+    let base_spec_a = spec.a() as f32 * if hovered { 1.45 } else { 1.0 };
     let zero_spec = Color32::from_rgba_unmultiplied(spec.r(), spec.g(), spec.b(), 0);
+    let sx = (64.0 / (w * 0.5)).clamp(0.06, 0.44);
+    let sy = (48.0 / (h * 0.5)).clamp(0.18, 0.44);
     let mut wash = egui::Mesh::default();
     for p in &outer {
         let nx = ((p.x - rect.min.x) / w).clamp(0.0, 1.0);
         let ny = ((p.y - rect.min.y) / h).clamp(0.0, 1.0);
-        let top = (1.0 - ny * 1.45).max(0.0).powf(1.5);
-        let tr = nx.powf(2.0) * (1.0 - ny * 1.25).max(0.0).powf(1.3);
-        let tl = (1.0 - nx).powf(2.4) * (1.0 - ny * 1.4).max(0.0).powf(1.4);
-        let intensity = (tr * 0.90 + tl * 0.55 + top * 0.14).min(1.0);
-        let a = (base_spec_a * intensity).clamp(0.0, 180.0).round() as u8;
+        let top = (1.0 - ny * 1.8).max(0.0).powf(1.6);
+        let tr = nx.powf(2.4) * (1.0 - ny * 1.35).max(0.0).powf(1.5);
+        let tl = (1.0 - nx).powf(2.8) * (1.0 - ny * 1.55).max(0.0).powf(1.6);
+        let intensity = (tr * 0.90 + tl * 0.42 + top * 0.10).min(1.0);
+        let a = (base_spec_a * intensity).clamp(0.0, 64.0).round() as u8;
+        let p_in = Pos2::new(p.x + (center.x - p.x) * sx, p.y + (center.y - p.y) * sy);
         wash.colored_vertex(*p, Color32::from_rgba_unmultiplied(spec.r(), spec.g(), spec.b(), a));
-        wash.colored_vertex(p.lerp(center, 0.52), zero_spec);
+        wash.colored_vertex(p_in, zero_spec);
     }
     for i in 0..n {
         let next = (i + 1) % n;
@@ -2801,29 +2838,30 @@ fn paint_glass_sheen(
     }
     painter.add(wash);
 
-    // Directional Fresnel glass rim following rounded corners smoothly.
+    // Directional Fresnel glass rim bright along top corners, faint along bottom.
     let rim_col = if hovered {
         accent.map_or(pal.glass_edge, |c| {
-            Color32::from_rgb(
+            Color32::from_rgba_unmultiplied(
                 ((pal.glass_edge.r() as u16 + c.r() as u16) / 2) as u8,
                 ((pal.glass_edge.g() as u16 + c.g() as u16) / 2) as u8,
                 ((pal.glass_edge.b() as u16 + c.b() as u16) / 2) as u8,
+                pal.glass_edge.a(),
             )
         })
     } else {
         pal.glass_edge
     };
-    let rim_base_a = rim_col.a() as f32 * if hovered { 1.45 } else { 1.0 };
+    let rim_base_a = rim_col.a() as f32 * if hovered { 1.40 } else { 1.0 };
     let mut rim = egui::Mesh::default();
     for (po, pi) in outer.iter().zip(inner_rim.iter()) {
         let nx = ((po.x - rect.min.x) / w).clamp(0.0, 1.0);
         let ny = ((po.y - rect.min.y) / h).clamp(0.0, 1.0);
-        let top_band = (1.0 - ny).powf(1.65);
-        let corner_lift = (nx.powf(1.7) * 0.55 + (1.0 - nx).powf(1.9) * 0.45) * (1.0 - ny * 0.75);
-        let bottom_faint = 0.14;
-        let f = (bottom_faint + top_band * 0.58 + corner_lift * 0.52).min(1.0);
-        let ao = (rim_base_a * f).clamp(0.0, 235.0).round() as u8;
-        let ai = (ao as f32 * 0.18).round() as u8;
+        let top_band = (1.0 - ny).powf(1.85);
+        let corner_lift = (nx.powf(2.0) * 0.55 + (1.0 - nx).powf(2.2) * 0.40) * (1.0 - ny * 0.85);
+        let bottom_faint = 0.16;
+        let f = (bottom_faint + top_band * 0.48 + corner_lift * 0.50).min(1.0);
+        let ao = (rim_base_a * f).clamp(0.0, 160.0).round() as u8;
+        let ai = (ao as f32 * 0.15).round() as u8;
         rim.colored_vertex(
             *po,
             Color32::from_rgba_unmultiplied(rim_col.r(), rim_col.g(), rim_col.b(), ao),
@@ -2849,7 +2887,7 @@ fn paint_glass_sheen(
             painter.rect_stroke(
                 rect,
                 CornerRadius::same(radius.clamp(0.0, 255.0) as u8),
-                Stroke::new(1.1_f32, col.gamma_multiply(0.55)),
+                Stroke::new(1.1_f32, col.gamma_multiply(0.50)),
                 StrokeKind::Inside,
             );
         }
