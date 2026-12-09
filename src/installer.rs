@@ -657,23 +657,12 @@ fn install_desktop_entries(
     let exec = desktop_quote_exec(bin_path);
     match meta.id {
         AppId::LiquidRust => {
-            let icon_2d = icon_256.join("liquid-rust-2d.png");
-            if write_atomic_file(&icon_2d, png_bytes, 0o644).is_ok() {
-                managed.push(icon_2d);
-            }
             let desktop_3d = format!(
                 "[Desktop Entry]\nName=Liquid Rust\nGenericName=3D Fluid Simulator\nComment=High-Performance 3D SPH Fluid Simulator (GPU Accelerated)\nExec={exec}\nIcon=liquid-rust\nTerminal=false\nType=Application\nCategories=Graphics;Science;Simulation;Physics;\nKeywords=fluid;liquid;simulation;3d;physics;sph;water;gpu;\nStartupNotify=true\nStartupWMClass=liquid-rust\nX-Physim-Launcher-Managed=true\n"
-            );
-            let desktop_2d = format!(
-                "[Desktop Entry]\nName=Liquid Rust 2D\nGenericName=2D Fluid Simulator & Physics Sandbox\nComment=Real-Time 2D Planar Fluid Simulation & Physics Sandbox\nExec={exec} --2d\nIcon=liquid-rust-2d\nTerminal=false\nType=Application\nCategories=Graphics;Science;Simulation;Physics;\nKeywords=fluid;liquid;simulation;2d;physics;sph;water;sandbox;\nStartupNotify=true\nStartupWMClass=liquid-rust-2d\nX-Physim-Launcher-Managed=true\n"
             );
             let path_3d = apps_dir.join("liquid-rust.desktop");
             if write_atomic_file(&path_3d, desktop_3d.as_bytes(), 0o644).is_ok() {
                 managed.push(path_3d);
-            }
-            let path_2d = apps_dir.join("liquid-rust-2d.desktop");
-            if write_atomic_file(&path_2d, desktop_2d.as_bytes(), 0o644).is_ok() {
-                managed.push(path_2d);
             }
         }
         AppId::Rssim
@@ -774,10 +763,6 @@ fn install_desktop_entries(
             let lnk3d = start_dir.join("Liquid Rust.lnk");
             if create_windows_shortcut(&lnk3d, bin_path, "") {
                 managed.push(lnk3d);
-            }
-            let lnk2d = start_dir.join("Liquid Rust 2D.lnk");
-            if create_windows_shortcut(&lnk2d, bin_path, "--2d") {
-                managed.push(lnk2d);
             }
         }
         AppId::Rssim

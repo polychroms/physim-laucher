@@ -344,7 +344,6 @@ struct AppDto {
     discipline: &'static str,
     engine_label: &'static str,
     description: &'static str,
-    supports_2d: bool,
     status: AppStatus,
     has_update: bool,
     version_summary: String,
@@ -459,7 +458,6 @@ fn app_to_dto(app: &AppRuntime) -> AppDto {
         discipline: app.meta.discipline,
         engine_label: app.meta.engine_label,
         description: app.meta.description,
-        supports_2d: app.meta.id == AppId::LiquidRust,
         status: app.status(),
         has_update: app.has_update(),
         version_summary: format_version_summary(
@@ -921,7 +919,6 @@ fn launch_app_cmd(
     app: AppHandle,
     shared: State<'_, SharedCore>,
     slug: String,
-    mode_2d: bool,
 ) -> Result<(), String> {
     let id = parse_app_id(&slug)?;
     let (name, path) = {
@@ -930,12 +927,7 @@ fn launch_app_cmd(
         let inst = entry.installed.as_ref().ok_or("Simulator not installed")?;
         (entry.meta.full_name, inst.path.clone())
     };
-    let args: &[&str] = if mode_2d && id == AppId::LiquidRust {
-        &["--2d"]
-    } else {
-        &[]
-    };
-    let banner = match launch_app(&path, args) {
+    let banner = match launch_app(&path, &[]) {
         Ok(()) => BannerDto {
             message: format!("Launched {}", name),
             is_error: false,

@@ -2,7 +2,7 @@
 
 Cross-platform desktop launcher and updater built with Rust and Tauri 2 for the PolyChroms physics simulators:
 
-- **Liquid Rust** (`polychroms/liquid-rust`) — 2D/3D GPU SPH fluid simulator (supports default 3D mode and `--2d` planar mode)
+- **Liquid Rust** (`polychroms/liquid-rust`) — 2D/3D GPU SPH fluid simulator
 - **Rusted Space Simulation (`rssim`)** (`polychroms/rusted-space-simulation`) — 2D/3D Vulkan continuum shock, penetration, and planetary collision simulator
 - **Rusted Physics** (`polychroms/rusted-physics`) — 2D mechanics problem drawing, Free-Body Diagram studio, and headless simulation CLI
 - **LightLab** (`polychroms/lightlab`) — 2D/3D scientific ray-optics, Sellmeier dispersion, and Mueller-Stokes polarization studio
@@ -30,5 +30,5 @@ cargo run --release -- --check
 
 ```bash
 ./packaging/build-appimage.sh
-# Output: dist/Physim_Launcher-0.7.1-x86_64.AppImage
+# Output: dist/Physim_Launcher-0.7.2-x86_64.AppImage
 ```

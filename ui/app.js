@@ -88,6 +88,7 @@ function statusMeta(status) {
 }
 
 function statusBadgeHtml(status) {
+  if (status === "up_to_date") return "";
   const m = statusMeta(status);
   return `<span class="meta-pill ${m.pill}"><span class="status-dot ${m.dot}" aria-hidden="true"></span>${esc(m.label)}</span>`;
 }
@@ -270,15 +271,9 @@ function cardActionHtml(app) {
     primary = `<button class="btn-cta btn-grow" data-action="launch" data-slug="${app.slug}" type="button">Launch Lab ${ICON_ARROW_RIGHT}</button>`;
   }
 
-  const mode2d =
-    app.supports2d && app.installed && app.status !== "update_available"
-      ? `<button class="btn-glass btn-2d" data-action="launch-2d" data-slug="${app.slug}" type="button" title="Launch Liquid Rust in 2D planar mode">2D</button>`
-      : "";
-
   return `
     <div class="card-actions">
       ${primary}
-      ${mode2d}
       <button class="btn-glass btn-icon" data-menu="${app.slug}" type="button" aria-label="More options for ${esc(app.fullName)}" aria-haspopup="menu">${ICON_MORE}</button>
     </div>
   `;
@@ -342,10 +337,6 @@ function renderTable(apps) {
       } else if (app.phase.kind === "installing") {
         act = `<span class="mono" style="color:var(--busy);font-size:11px">Deploying...</span>`;
       } else {
-        const mode2d =
-          app.supports2d && app.installed && app.status !== "update_available"
-            ? `<button class="btn-glass btn-sm" data-action="launch-2d" data-slug="${app.slug}" type="button">2D</button>`
-            : "";
         let btn = `<button class="btn-cta btn-sm" data-action="launch" data-slug="${app.slug}" type="button">Launch</button>`;
         if (app.status === "not_installed") {
           btn = `<button class="btn-solid btn-sm" data-action="install" data-slug="${app.slug}" type="button">Install</button>`;
@@ -354,7 +345,7 @@ function renderTable(apps) {
         } else if (app.status === "error" && !app.installed) {
           btn = `<button class="btn-danger btn-sm" data-action="check" data-slug="${app.slug}" type="button">Retry</button>`;
         }
-        act = `${mode2d}${btn}<button class="btn-glass btn-icon btn-sm" style="width:30px;padding:0" data-menu="${app.slug}" type="button" aria-label="More options">${ICON_MORE}</button>`;
+        act = `${btn}<button class="btn-glass btn-icon btn-sm" style="width:30px;padding:0" data-menu="${app.slug}" type="button" aria-label="More options">${ICON_MORE}</button>`;
       }
 
       return `
@@ -485,7 +476,6 @@ function renderModal() {
       ${notes}
       <div class="modal-foot">
         ${app.installed ? `<button class="btn-cta" data-action="launch" data-slug="${app.slug}" type="button">Launch Lab ${ICON_ARROW_RIGHT}</button>` : `<button class="btn-solid" data-action="install" data-slug="${app.slug}" type="button">Install Lab</button>`}
-        ${app.installed && app.supports2d ? `<button class="btn-glass" data-action="launch-2d" data-slug="${app.slug}" type="button">Launch 2D</button>` : ""}
         ${app.installed && app.hasUpdate ? `<button class="btn-warn" data-action="install" data-slug="${app.slug}" type="button">Update Now</button>` : app.installed ? `<button class="btn-glass" data-action="install" data-slug="${app.slug}" type="button">Reinstall</button>` : ""}
         <button class="btn-glass" data-action="check" data-slug="${app.slug}" type="button">Check Update</button>
         ${app.installed ? `<button class="btn-glass" data-open="folder" data-slug="${app.slug}" type="button">Open Folder</button>` : ""}
@@ -682,8 +672,7 @@ document.addEventListener("click", (ev) => {
   if (actionBtn) {
     closeMenu();
     const { action, slug } = actionBtn.dataset;
-    if (action === "launch") invoke("launch_app_cmd", { slug, mode2d: false }).catch(() => {});
-    else if (action === "launch-2d") invoke("launch_app_cmd", { slug, mode2d: true }).catch(() => {});
+    if (action === "launch") invoke("launch_app_cmd", { slug }).catch(() => {});
     else if (action === "install") invoke("install_or_update", { slug }).catch(() => {});
     else if (action === "check") invoke("check_app", { slug }).catch(() => {});
     else if (action === "cancel") invoke("cancel_app", { slug }).catch(() => {});
