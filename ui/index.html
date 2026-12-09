@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" data-theme="obsidian">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Physim Launcher — Physics Simulator Suite</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="cosmos" aria-hidden="true">
+      <div class="orb orb-a"></div>
+      <div class="orb orb-b"></div>
+      <div class="orb orb-c"></div>
+      <div class="grain"></div>
+    </div>
+
+    <header class="floating-shell floating-top">
+      <nav class="glass-surface glass-nav" aria-label="Primary navigation">
+        <button class="brand" id="brandBtn" type="button" title="Open polychroms/physim-laucher on GitHub">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <ellipse cx="12" cy="12" rx="9" ry="3.7" transform="rotate(28 12 12)" stroke="currentColor" stroke-width="1.45" />
+              <ellipse cx="12" cy="12" rx="9" ry="3.7" transform="rotate(-28 12 12)" stroke="currentColor" stroke-width="1.45" />
+              <ellipse cx="12" cy="12" rx="9" ry="3.7" transform="rotate(90 12 12)" stroke="currentColor" stroke-width="1.45" />
+              <circle cx="12" cy="12" r="2.1" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="brand-name">PolyChroms</span>
+          <span class="brand-sub">physim</span>
+        </button>
+
+        <div class="nav-actions">
+          <div class="segmented" role="tablist" aria-label="Layout view">
+            <button class="nav-link" data-view="Grid" role="tab" type="button">Cards</button>
+            <button class="nav-link" data-view="Table" role="tab" type="button">Table</button>
+          </div>
+          <span class="nav-sep" aria-hidden="true"></span>
+          <button class="nav-link" id="themeBtn" type="button" title="Cycle theme: Obsidian / Blueprint / Paper">Obsidian</button>
+          <button class="nav-pill" id="syncBtn" type="button">
+            <svg class="icon-sm spin-target" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M20 12a8 8 0 0 1-13.66 5.66M4 12a8 8 0 0 1 13.66-5.66M20 4v5h-5M4 20v-5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span id="syncBtnLabel">Sync</span>
+          </button>
+          <button class="nav-link" id="settingsBtn" type="button">Settings</button>
+        </div>
+      </nav>
+    </header>
+
+    <main class="stage">
+      <div class="container">
+        <div id="selfBannerHost" class="banner-host" hidden></div>
+
+        <section class="glass-surface glass-toolbar" aria-label="Filters and search">
+          <div class="filter-group" id="filterGroup" role="tablist" aria-label="Filter simulators"></div>
+          <div class="toolbar-right">
+            <button class="btn-warn btn-sm" id="updateAllBtn" type="button" hidden></button>
+            <label class="sort-wrap" id="sortWrap">
+              <span class="sort-label">Order</span>
+              <select id="sortSelect" class="glass-select" aria-label="Sort simulators">
+                <option value="Suite">Lab index</option>
+                <option value="Name">Name</option>
+                <option value="Status">Status</option>
+                <option value="ReleaseDate">Release date</option>
+              </select>
+            </label>
+            <div class="search-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.8" stroke="currentColor" stroke-width="1.7" />
+                <path d="M20 20l-4.2-4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+              </svg>
+              <input id="searchInput" class="glass-input" type="search" placeholder="Filter instruments..." autocomplete="off" spellcheck="false" />
+            </div>
+          </div>
+        </section>
+
+        <section class="section-head">
+          <div>
+            <p class="eyebrow">SIMULATION WORKBENCH</p>
+            <h1 class="section-title">Instruments</h1>
+          </div>
+          <span class="section-count" id="sectionCount">7 labs</span>
+        </section>
+
+        <section id="contentHost" aria-live="polite"></section>
+      </div>
+    </main>
+
+    <footer class="floating-shell floating-bottom">
+      <div class="glass-surface glass-footer">
+        <div class="footer-left">
+          <span class="status-dot" id="footerDot" aria-hidden="true"></span>
+          <span class="footer-status" id="footerStatus">Local scan</span>
+          <span class="footer-toast" id="footerToast" hidden>
+            <span class="sep-dot" aria-hidden="true">·</span>
+            <span id="footerToastText"></span>
+            <button class="toast-close" id="toastCloseBtn" type="button" aria-label="Dismiss notification">×</button>
+          </span>
+        </div>
+        <div class="footer-right mono" id="footerHost"></div>
+      </div>
+    </footer>
+
+    <div id="menuOverlay" class="glass-surface glass-menu" role="menu" hidden></div>
+
+    <div id="modalScrim" class="modal-scrim" hidden>
+      <div id="modalDialog" class="glass-surface glass-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></div>
+    </div>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 # Physim Launcher
 
-Cross-platform native Rust (`eframe`/`egui`) launcher and updater for the PolyChroms physics simulators:
+Cross-platform desktop launcher and updater built with Rust and Tauri 2 for the PolyChroms physics simulators:
 
 - **LiquidRust** (`polychroms/liquid-rust`) — 2D/3D GPU SPH fluid simulator (supports default 3D mode and `--2d` planar mode)
 - **Rusted Space Simulation (`rssim`)** (`polychroms/rusted-space-simulation`) — 2D/3D Vulkan continuum shock, penetration, and planetary collision simulator
@@ -30,5 +30,5 @@ cargo run --release -- --check
 
 ```bash
 ./packaging/build-appimage.sh
-# Output: dist/Physim_Launcher-0.6.3-x86_64.AppImage
+# Output: dist/Physim_Launcher-0.7.0-x86_64.AppImage
 ```

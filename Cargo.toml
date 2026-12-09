@@ -1,6 +1,6 @@
 [package]
 name = "physim-launcher"
-version = "0.6.3"
+version = "0.7.0"
 edition = "2021"
 description = "Cross-platform desktop launcher and updater for PolyChroms physics and math studios (liquid-rust, rssim, rusted-physics, lightlab, particlelab, tessercalc, textile-rust)"
 license = "MIT"
@@ -10,14 +10,20 @@ repository = "https://github.com/polychroms/physim-laucher"
 name = "physim-launcher"
 path = "src/main.rs"
 
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
 [dependencies]
-eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
 flate2 = "1.0"
-image = { version = "0.25.10", default-features = false, features = ["png"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 sha2 = "0.10"
 tar = "0.4"
+tauri = { version = "2", features = [] }
 ureq = { version = "2.12.1", default-features = false, features = ["tls"] }
 zip = { version = "2.2", default-features = false, features = ["deflate"] }
 

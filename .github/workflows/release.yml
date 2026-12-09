@@ -23,33 +23,29 @@ jobs:
     name: Build Linux (${{ matrix.arch_name }})
     needs: prepare-release
     if: always() && (needs.prepare-release.result == 'success' || !startsWith(github.ref, 'refs/tags/'))
-    runs-on: ubuntu-22.04
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
         include:
-          - arch_name: x86_64
+          - os: ubuntu-22.04
+            arch_name: x86_64
             target: x86_64-unknown-linux-gnu
             appimage_arch: x86_64
-            linker_pkg: ""
-          - arch_name: aarch64
+          - os: ubuntu-24.04-arm
+            arch_name: aarch64
             target: aarch64-unknown-linux-gnu
             appimage_arch: aarch64
-            linker_pkg: gcc-aarch64-linux-gnu
     steps:
       - uses: actions/checkout@v4
-      - name: Install system and cross-compile dependencies
+      - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwayland-dev libxkbcommon-dev libx11-dev libx11-xcb-dev libfuse2 desktop-file-utils ${{ matrix.linker_pkg }}
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libssl-dev desktop-file-utils pkg-config
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
       - name: Build release binary
-        env:
-          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
-          CC_aarch64_unknown_linux_gnu: aarch64-linux-gnu-gcc
-          AR_aarch64_unknown_linux_gnu: aarch64-linux-gnu-ar
         run: cargo build --release --target ${{ matrix.target }}
       - name: Package tarball and AppImage
         run: |
@@ -77,7 +73,7 @@ jobs:
           install -m 644 assets/physim-launcher.svg AppDir/usr/share/icons/hicolor/scalable/apps/physim-launcher.svg
 
           curl -fsSL -o /tmp/appimagetool.AppImage \
-            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.appimage_arch }}.AppImage"
           chmod +x /tmp/appimagetool.AppImage
           ARCH=${{ matrix.appimage_arch }} APPIMAGE_EXTRACT_AND_RUN=1 /tmp/appimagetool.AppImage \
             AppDir "dist/Physim_Launcher-${VER}-${{ matrix.appimage_arch }}.AppImage"

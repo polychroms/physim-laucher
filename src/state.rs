@@ -31,15 +31,6 @@ pub enum SortOrder {
     ReleaseDate,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum FilterTab {
-    #[default]
-    All,
-    Installed,
-    Updates,
-    NotInstalled,
-}
-
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum InstallKind {
     #[default]

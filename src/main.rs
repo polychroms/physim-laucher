@@ -15,8 +15,6 @@ use crate::release::{
     download_and_verify, fetch_launcher_release, fetch_latest_release, LAUNCHER_VERSION,
 };
 use crate::state::{load_state, save_state};
-use crate::ui::LauncherApp;
-use eframe::egui;
 use std::cmp::Ordering;
 use std::sync::atomic::AtomicBool;
 
@@ -103,7 +101,10 @@ fn run_cli_check() -> i32 {
 }
 
 fn run_cli_self_update() -> i32 {
-    println!("Checking GitHub for physim-launcher updates (current v{})...", LAUNCHER_VERSION);
+    println!(
+        "Checking GitHub for physim-launcher updates (current v{})...",
+        LAUNCHER_VERSION
+    );
     let rel = match fetch_launcher_release(is_running_appimage()) {
         Ok(r) => r,
         Err(e) => {
@@ -130,7 +131,11 @@ fn run_cli_self_update() -> i32 {
     };
     match apply_launcher_update(&rel, &bytes) {
         Ok(path) => {
-            println!("Updated physim-launcher to v{} at {}", rel.version, path.display());
+            println!(
+                "Updated physim-launcher to v{} at {}",
+                rel.version,
+                path.display()
+            );
             0
         }
         Err(e) => {
@@ -140,16 +145,16 @@ fn run_cli_self_update() -> i32 {
     }
 }
 
-fn main() -> eframe::Result<()> {
+fn main() {
     cleanup_old_self_binary();
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--help" || a == "-h") {
         print_help();
-        return Ok(());
+        return;
     }
     if args.iter().any(|a| a == "--version" || a == "-V") {
         println!("physim-launcher {}", LAUNCHER_VERSION);
-        return Ok(());
+        return;
     }
     if args.iter().any(|a| a == "--check") {
         std::process::exit(run_cli_check());
@@ -158,27 +163,5 @@ fn main() -> eframe::Result<()> {
         std::process::exit(run_cli_self_update());
     }
 
-    let mut viewport = egui::ViewportBuilder::default()
-        .with_app_id("physim-launcher")
-        .with_title("Physim Launcher — Physics Simulator Suite")
-        .with_inner_size([1080.0, 760.0])
-        .with_min_inner_size([720.0, 480.0]);
-
-    if let Ok(icon) =
-        eframe::icon_data::from_png_bytes(include_bytes!("../assets/physim-launcher.png"))
-    {
-        viewport = viewport.with_icon(icon);
-    }
-
-    let native_options = eframe::NativeOptions {
-        viewport,
-        renderer: eframe::Renderer::Glow,
-        ..Default::default()
-    };
-
-    eframe::run_native(
-        "Physim Launcher",
-        native_options,
-        Box::new(|cc| Ok(Box::new(LauncherApp::new(cc)))),
-    )
+    ui::run();
 }
