@@ -771,11 +771,11 @@ fn install_desktop_entries(
 
     match meta.id {
         AppId::LiquidRust => {
-            let lnk3d = start_dir.join("LiquidRust.lnk");
+            let lnk3d = start_dir.join("Liquid Rust.lnk");
             if create_windows_shortcut(&lnk3d, bin_path, "") {
                 managed.push(lnk3d);
             }
-            let lnk2d = start_dir.join("LiquidRust 2D.lnk");
+            let lnk2d = start_dir.join("Liquid Rust 2D.lnk");
             if create_windows_shortcut(&lnk2d, bin_path, "--2d") {
                 managed.push(lnk2d);
             }

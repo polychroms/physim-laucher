@@ -272,7 +272,7 @@ function cardActionHtml(app) {
 
   const mode2d =
     app.supports2d && app.installed && app.status !== "update_available"
-      ? `<button class="btn-glass btn-2d" data-action="launch-2d" data-slug="${app.slug}" type="button" title="Launch LiquidRust in 2D planar mode">2D</button>`
+      ? `<button class="btn-glass btn-2d" data-action="launch-2d" data-slug="${app.slug}" type="button" title="Launch Liquid Rust in 2D planar mode">2D</button>`
       : "";
 
   return `

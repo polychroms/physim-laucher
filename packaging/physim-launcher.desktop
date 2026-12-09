@@ -2,7 +2,7 @@
 Type=Application
 Name=Physim Launcher
 GenericName=Physics Simulator Launcher
-Comment=Install, update and launch LiquidRust, rssim, Rusted Physics, LightLab, ParticleLab, TesserCalc, and Textile Rust
+Comment=Install, update and launch Liquid Rust, rssim, Rusted Physics, LightLab, ParticleLab, TesserCalc, and Textile Rust
 Exec=physim-launcher
 TryExec=physim-launcher
 Icon=physim-launcher
