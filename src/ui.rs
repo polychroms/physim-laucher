@@ -21,6 +21,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering as AtomicOrdering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+#[cfg(target_os = "linux")]
+use tauri::Manager;
 use tauri::{AppHandle, Emitter, State};
 
 const PROGRESS_THROTTLE: Duration = Duration::from_millis(65);
@@ -505,8 +507,28 @@ fn self_update_to_dto(phase: &SelfUpdatePhase) -> SelfUpdateDto {
     }
 }
 
+fn trim_heap() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    {
+        extern "C" {
+            fn malloc_trim(pad: usize) -> std::ffi::c_int;
+        }
+        unsafe {
+            let _ = malloc_trim(0);
+        }
+    }
+}
+
 fn emit_snapshot(app: &AppHandle, core: &Core) {
     let _ = app.emit("state", core.snapshot());
+    if !core.apps.values().any(AppRuntime::is_busy)
+        && !matches!(
+            core.self_update,
+            SelfUpdatePhase::Checking | SelfUpdatePhase::Downloading { .. }
+        )
+    {
+        trim_heap();
+    }
 }
 
 fn spawn_check_app(core_arc: &Arc<Mutex<Core>>, app_handle: &AppHandle, id: AppId) {
@@ -1199,9 +1221,43 @@ fn base64_encode(input: &[u8]) -> String {
 }
 
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    {
+        if std::env::var_os("JSC_useJIT").is_none() {
+            std::env::set_var("JSC_useJIT", "0");
+        }
+        if std::env::var_os("MALLOC_ARENA_MAX").is_none() {
+            std::env::set_var("MALLOC_ARENA_MAX", "2");
+        }
+        if std::env::var_os("MALLOC_TRIM_THRESHOLD_").is_none() {
+            std::env::set_var("MALLOC_TRIM_THRESHOLD_", "65536");
+        }
+    }
     let shared = SharedCore(Arc::new(Mutex::new(Core::new())));
     tauri::Builder::default()
         .manage(shared)
+        .setup(|app| {
+            #[cfg(target_os = "linux")]
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.with_webview(|platform| {
+                    use webkit2gtk::{
+                        CacheModel, SettingsExt, WebContextExt, WebViewExt,
+                    };
+                    let wv = platform.inner();
+                    if let Some(ctx) = wv.context() {
+                        ctx.set_cache_model(CacheModel::DocumentViewer);
+                    }
+                    if let Some(settings) = wv.settings() {
+                        settings.set_enable_webgl(false);
+                        settings.set_enable_webaudio(false);
+                        settings.set_enable_media(false);
+                        settings.set_enable_page_cache(false);
+                    }
+                });
+            }
+            let _ = app;
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             get_bootstrap,
             init_auto_check,

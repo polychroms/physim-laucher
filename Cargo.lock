@@ -2361,7 +2361,7 @@ dependencies = [
 
 [[package]]
 name = "physim-launcher"
-version = "0.7.2"
+version = "0.7.5"
 dependencies = [
  "flate2",
  "serde",
@@ -2371,6 +2371,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "ureq",
+ "webkit2gtk",
  "zip",
 ]
 

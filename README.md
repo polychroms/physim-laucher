@@ -30,5 +30,5 @@ cargo run --release -- --check
 
 ```bash
 ./packaging/build-appimage.sh
-# Output: dist/Physim_Launcher-0.7.2-x86_64.AppImage
+# Output: dist/Physim_Launcher-0.7.5-x86_64.AppImage
 ```

@@ -1,6 +1,6 @@
 [package]
 name = "physim-launcher"
-version = "0.7.2"
+version = "0.7.5"
 edition = "2021"
 description = "Cross-platform desktop launcher and updater for PolyChroms physics and math studios (liquid-rust, rssim, rusted-physics, lightlab, particlelab, tessercalc, textile-rust)"
 license = "MIT"
@@ -26,6 +26,9 @@ tar = "0.4"
 tauri = { version = "2", features = [] }
 ureq = { version = "2.12.1", default-features = false, features = ["tls"] }
 zip = { version = "2.2", default-features = false, features = ["deflate"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "3.1", features = ["v2_16"] }
 
 [profile.release]
 opt-level = 3

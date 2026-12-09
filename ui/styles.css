@@ -7,9 +7,9 @@
   --orb-c: rgba(37, 99, 235, 0.12);
   --grain-opacity: 0.03;
 
-  --glass-bg: rgba(12, 16, 29, 0.68);
-  --glass-nav-bg: rgba(18, 24, 42, 0.56);
-  --glass-toolbar-bg: rgba(13, 18, 32, 0.62);
+  --glass-bg: rgba(12, 16, 29, 0.72);
+  --glass-nav-bg: rgba(14, 19, 34, 0.76);
+  --glass-toolbar-bg: rgba(13, 18, 32, 0.7);
   --glass-modal-bg: rgba(11, 15, 27, 0.84);
   --glass-menu-bg: rgba(14, 19, 34, 0.88);
   --glass-depth-top: rgba(255, 255, 255, 0.035);
@@ -214,70 +214,16 @@ select:focus-visible {
   font-family: "JetBrains Mono", "SF Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Deep cosmic ambient backdrop */
+/* Deep cosmic ambient backdrop (pure static gradients; zero heavy blur filters or idle repaints) */
 .cosmos {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  overflow: hidden;
   z-index: 0;
-}
-
-.orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(115px);
-  will-change: transform;
-  transform: translate3d(0, 0, 0);
-}
-
-.orb-a {
-  width: 62vmax;
-  height: 62vmax;
-  left: -18vmax;
-  top: -22vmax;
-  background: radial-gradient(circle, var(--orb-a) 0%, transparent 68%);
-  animation: driftA 28s ease-in-out infinite alternate;
-}
-
-.orb-b {
-  width: 58vmax;
-  height: 58vmax;
-  right: -16vmax;
-  top: -14vmax;
-  background: radial-gradient(circle, var(--orb-b) 0%, transparent 68%);
-  animation: driftB 34s ease-in-out infinite alternate;
-}
-
-.orb-c {
-  width: 68vmax;
-  height: 52vmax;
-  left: 16vmax;
-  bottom: -28vmax;
-  background: radial-gradient(circle, var(--orb-c) 0%, transparent 70%);
-  animation: driftC 38s ease-in-out infinite alternate;
-}
-
-@keyframes driftA {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(4vmax, 3vmax, 0) scale(1.06); }
-}
-
-@keyframes driftB {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(-4vmax, 3.5vmax, 0) scale(1.05); }
-}
-
-@keyframes driftC {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(3vmax, -2.5vmax, 0) scale(1.08); }
-}
-
-.grain {
-  position: absolute;
-  inset: 0;
-  opacity: var(--grain-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background:
+    radial-gradient(62vmax circle at 10% 8%, var(--orb-a) 0%, transparent 60%),
+    radial-gradient(58vmax circle at 90% 18%, var(--orb-b) 0%, transparent 60%),
+    radial-gradient(68vmax circle at 48% 98%, var(--orb-c) 0%, transparent 64%);
 }
 
 /* Signature Liquid Glass refraction surface */
@@ -289,8 +235,6 @@ select:focus-visible {
     radial-gradient(210px 140px at 4% -4%, var(--spec-tl) 0%, transparent 68%),
     radial-gradient(280px 96px at 50% 108%, var(--spec-bot) 0%, transparent 70%),
     linear-gradient(180deg, var(--glass-depth-top) 0%, var(--glass-depth-mid) 48%, var(--glass-depth-bot) 100%);
-  backdrop-filter: blur(28px) saturate(185%);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
   box-shadow:
     var(--shadow-card),
     inset 0 1px 0.5px var(--rim-inset-top),
@@ -355,8 +299,8 @@ select:focus-visible {
     radial-gradient(320px 120px at 97% 0%, var(--spec-nav-tr) 0%, transparent 70%),
     radial-gradient(280px 120px at 3% 0%, var(--spec-nav-tl) 0%, transparent 68%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.015) 55%, rgba(0, 0, 0, 0.14) 100%);
-  backdrop-filter: blur(34px) saturate(210%) brightness(1.06);
-  -webkit-backdrop-filter: blur(34px) saturate(210%) brightness(1.06);
+  backdrop-filter: blur(24px) saturate(190%) brightness(1.05);
+  -webkit-backdrop-filter: blur(24px) saturate(190%) brightness(1.05);
   box-shadow:
     var(--shadow-nav),
     inset 0 1px 0 rgba(255, 255, 255, 0.3),
@@ -1247,8 +1191,8 @@ select:focus-visible {
   padding: 9px 18px;
   border-radius: 18px;
   background-color: var(--glass-nav-bg);
-  backdrop-filter: blur(32px) saturate(200%) brightness(1.05);
-  -webkit-backdrop-filter: blur(32px) saturate(200%) brightness(1.05);
+  backdrop-filter: blur(24px) saturate(185%) brightness(1.05);
+  -webkit-backdrop-filter: blur(24px) saturate(185%) brightness(1.05);
   box-shadow:
     var(--shadow-nav),
     inset 0 1px 0 rgba(255, 255, 255, 0.24),

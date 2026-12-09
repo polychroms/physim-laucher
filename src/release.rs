@@ -3,6 +3,7 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::io::Read;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 const USER_AGENT: &str = concat!("PhysimLauncher/", env!("CARGO_PKG_VERSION"));
@@ -146,16 +147,23 @@ pub fn parse_sha256sums(contents: &str, asset_name: &str) -> Option<String> {
     None
 }
 
-fn http_agent(timeout_read_secs: u64) -> ureq::Agent {
-    ureq::AgentBuilder::new()
-        .timeout_connect(Duration::from_secs(10))
-        .timeout_read(Duration::from_secs(timeout_read_secs))
-        .user_agent(USER_AGENT)
-        .build()
+fn shared_agent() -> &'static ureq::Agent {
+    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
+    AGENT.get_or_init(|| {
+        ureq::AgentBuilder::new()
+            .timeout_connect(Duration::from_secs(10))
+            .timeout_read(Duration::from_secs(30))
+            .user_agent(USER_AGENT)
+            .build()
+    })
 }
 
 fn fetch_sha256_for_asset(url: &str, asset_name: &str) -> Option<String> {
-    let resp = http_agent(15).get(url).call().ok()?;
+    let resp = shared_agent()
+        .get(url)
+        .timeout(Duration::from_secs(15))
+        .call()
+        .ok()?;
     let body = resp.into_string().ok()?;
     parse_sha256sums(&body, asset_name)
 }
@@ -207,8 +215,9 @@ fn fetch_from_github_api(
         "https://api.github.com/repos/{}/releases/latest",
         target.github_repo
     );
-    let resp = http_agent(20)
+    let resp = shared_agent()
         .get(&api_url)
+        .timeout(Duration::from_secs(20))
         .set("Accept", "application/vnd.github+json")
         .call()
         .map_err(|e| format!("GitHub API failed: {}", e))?;
@@ -290,11 +299,11 @@ fn fetch_from_github_redirect(
         target.github_repo, tag_name
     );
 
-    let probe_agent = http_agent(15);
+    let probe_agent = shared_agent();
     let mut chosen: Option<(String, String, u64)> = None;
     for name in &candidates {
         let url = format!("{}/{}", base_dl, name);
-        if let Ok(head) = probe_agent.head(&url).call() {
+        if let Ok(head) = probe_agent.head(&url).timeout(Duration::from_secs(15)).call() {
             let size = head
                 .header("Content-Length")
                 .and_then(|s| s.parse::<u64>().ok())
@@ -382,8 +391,9 @@ pub fn download_and_verify<F>(
 where
     F: FnMut(u64, u64),
 {
-    let resp = http_agent(120)
+    let resp = shared_agent()
         .get(&info.download_url)
+        .timeout(Duration::from_secs(120))
         .call()
         .map_err(|e| format!("Download failed: {}", e))?;
 
