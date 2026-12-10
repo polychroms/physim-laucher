@@ -8,10 +8,10 @@
   --grain-opacity: 0.03;
 
   --glass-bg: rgba(12, 16, 29, 0.72);
-  --glass-nav-bg: rgba(14, 19, 34, 0.76);
+  --glass-nav-bg: rgba(14, 19, 34, 0.84);
   --glass-toolbar-bg: rgba(13, 18, 32, 0.7);
-  --glass-modal-bg: rgba(11, 15, 27, 0.84);
-  --glass-menu-bg: rgba(14, 19, 34, 0.88);
+  --glass-modal-bg: rgba(11, 15, 27, 0.9);
+  --glass-menu-bg: rgba(14, 19, 34, 0.94);
   --glass-depth-top: rgba(255, 255, 255, 0.035);
   --glass-depth-mid: rgba(8, 11, 22, 0.08);
   --glass-depth-bot: rgba(3, 5, 13, 0.28);
@@ -182,8 +182,7 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background: linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--text);
   font-family: Inter, "SF Pro Display", "Segoe UI Variable", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
@@ -288,6 +287,7 @@ select:focus-visible {
 
 .glass-nav {
   pointer-events: auto;
+  contain: layout paint;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -299,8 +299,8 @@ select:focus-visible {
     radial-gradient(320px 120px at 97% 0%, var(--spec-nav-tr) 0%, transparent 70%),
     radial-gradient(280px 120px at 3% 0%, var(--spec-nav-tl) 0%, transparent 68%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.015) 55%, rgba(0, 0, 0, 0.14) 100%);
-  backdrop-filter: blur(24px) saturate(190%) brightness(1.05);
-  -webkit-backdrop-filter: blur(24px) saturate(190%) brightness(1.05);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   box-shadow:
     var(--shadow-nav),
     inset 0 1px 0 rgba(255, 255, 255, 0.3),
@@ -580,17 +580,30 @@ select:focus-visible {
 }
 
 .glass-select {
-  padding: 0 28px 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 126px;
+  padding: 0 12px;
   cursor: pointer;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa8c4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
 }
 
-.glass-select option {
-  background: var(--bg);
-  color: var(--text);
+.select-chevron {
+  width: 12px;
+  height: 12px;
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: transform 150ms ease;
+}
+
+.glass-select[aria-expanded="true"] .select-chevron {
+  transform: rotate(180deg);
+}
+
+.menu-item.is-selected {
+  color: var(--accent-main);
+  font-weight: 600;
 }
 
 .search-wrap {
@@ -681,14 +694,13 @@ select:focus-visible {
 }
 
 .app-card {
-  --mx: 80%;
-  --my: 10%;
+  contain: layout paint;
   display: flex;
   flex-direction: column;
   padding: 19px;
   border-radius: 22px;
   overflow: hidden;
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .app-card::after {
@@ -699,10 +711,8 @@ select:focus-visible {
   pointer-events: none;
   z-index: 0;
   opacity: 0;
-  background:
-    radial-gradient(240px circle at var(--mx) var(--my), rgba(var(--accent), 0.12), transparent 68%),
-    radial-gradient(150px circle at var(--mx) var(--my), rgba(232, 240, 255, 0.07), transparent 62%);
-  transition: opacity 260ms ease;
+  background: radial-gradient(240px 150px at 90% 8%, rgba(var(--accent), 0.12), transparent 68%);
+  transition: opacity 180ms ease;
 }
 
 .app-card > * {
@@ -1184,6 +1194,7 @@ select:focus-visible {
 /* Floating capsule footer */
 .glass-footer {
   pointer-events: auto;
+  contain: layout paint;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1191,8 +1202,8 @@ select:focus-visible {
   padding: 9px 18px;
   border-radius: 18px;
   background-color: var(--glass-nav-bg);
-  backdrop-filter: blur(24px) saturate(185%) brightness(1.05);
-  -webkit-backdrop-filter: blur(24px) saturate(185%) brightness(1.05);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   box-shadow:
     var(--shadow-nav),
     inset 0 1px 0 rgba(255, 255, 255, 0.24),

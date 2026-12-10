@@ -1223,14 +1223,8 @@ fn base64_encode(input: &[u8]) -> String {
 pub fn run() {
     #[cfg(target_os = "linux")]
     {
-        if std::env::var_os("JSC_useJIT").is_none() {
-            std::env::set_var("JSC_useJIT", "0");
-        }
         if std::env::var_os("MALLOC_ARENA_MAX").is_none() {
             std::env::set_var("MALLOC_ARENA_MAX", "2");
-        }
-        if std::env::var_os("MALLOC_TRIM_THRESHOLD_").is_none() {
-            std::env::set_var("MALLOC_TRIM_THRESHOLD_", "65536");
         }
     }
     let shared = SharedCore(Arc::new(Mutex::new(Core::new())));

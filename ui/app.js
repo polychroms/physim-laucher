@@ -2,6 +2,12 @@ const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 
 const THEME_CYCLE = ["Obsidian", "Blueprint", "Paper"];
+const SORT_LABELS = {
+  Suite: "Lab index",
+  Name: "Name",
+  Status: "Status",
+  ReleaseDate: "Release date",
+};
 const STATUS_RANK = {
   update_available: 0,
   downloading: 1,
@@ -22,8 +28,10 @@ const ui = {
   filter: "all",
   search: "",
   modal: null, // null | { kind: "details", slug } | { kind: "settings" }
+  menuKind: null,
   menuSlug: null,
   dirDraft: "",
+  lastContentKey: "",
   mediaDark: window.matchMedia("(prefers-color-scheme: dark)"),
 };
 
@@ -38,7 +46,8 @@ const el = {
   filterGroup: document.getElementById("filterGroup"),
   updateAllBtn: document.getElementById("updateAllBtn"),
   sortWrap: document.getElementById("sortWrap"),
-  sortSelect: document.getElementById("sortSelect"),
+  sortBtn: document.getElementById("sortBtn"),
+  sortBtnLabel: document.getElementById("sortBtnLabel"),
   searchInput: document.getElementById("searchInput"),
   sectionCount: document.getElementById("sectionCount"),
   contentHost: document.getElementById("contentHost"),
@@ -227,7 +236,7 @@ function renderToolbar(snap, shownCount) {
   el.updateAllBtn.hidden = updates === 0;
   if (updates > 0) el.updateAllBtn.textContent = `Update All (${updates})`;
   el.sortWrap.hidden = snap.settings.view !== "Grid";
-  el.sortSelect.value = snap.settings.sort;
+  el.sortBtnLabel.textContent = SORT_LABELS[snap.settings.sort] ?? "Lab index";
   el.sectionCount.textContent = `${shownCount} ${shownCount === 1 ? "lab" : "labs"}`;
 }
 
@@ -580,19 +589,51 @@ function render() {
   renderTopBar(ui.snap);
   renderSelfBanner(ui.snap);
   renderToolbar(ui.snap, shown.length);
-  if (ui.snap.settings.view === "Table") renderTable(shown);
-  else renderGrid(shown);
+  const contentKey = JSON.stringify([ui.snap.settings.view, ui.filter, ui.search, ui.snap.settings.sort, shown]);
+  if (contentKey !== ui.lastContentKey) {
+    ui.lastContentKey = contentKey;
+    if (ui.snap.settings.view === "Table") renderTable(shown);
+    else renderGrid(shown);
+  }
   renderFooter(ui.snap);
   renderModal();
+}
+
+function positionMenu(anchor) {
+  const rect = anchor.getBoundingClientRect();
+  const menuW = el.menuOverlay.offsetWidth;
+  const menuH = el.menuOverlay.offsetHeight;
+  const left = Math.max(12, Math.min(window.innerWidth - menuW - 12, rect.right - menuW));
+  const top = rect.bottom + menuH + 12 > window.innerHeight ? Math.max(12, rect.top - menuH - 6) : rect.bottom + 6;
+  el.menuOverlay.style.left = `${left}px`;
+  el.menuOverlay.style.top = `${top}px`;
+}
+
+function openSortMenu() {
+  if (ui.menuKind === "sort" && !el.menuOverlay.hidden) {
+    closeMenu();
+    return;
+  }
+  closeMenu();
+  ui.menuKind = "sort";
+  const cur = ui.snap?.settings.sort ?? "Suite";
+  el.menuOverlay.innerHTML = Object.entries(SORT_LABELS)
+    .map(([val, label]) => `<button class="menu-item ${cur === val ? "is-selected" : ""}" role="menuitem" data-sort="${val}" type="button"><span>${label}</span>${cur === val ? "<span>✓</span>" : ""}</button>`)
+    .join("");
+  el.menuOverlay.hidden = false;
+  el.sortBtn.setAttribute("aria-expanded", "true");
+  positionMenu(el.sortBtn);
 }
 
 function openMenu(slug, anchor) {
   const app = ui.snap?.apps.find((a) => a.slug === slug);
   if (!app) return;
-  if (ui.menuSlug === slug && !el.menuOverlay.hidden) {
+  if (ui.menuKind === "card" && ui.menuSlug === slug && !el.menuOverlay.hidden) {
     closeMenu();
     return;
   }
+  closeMenu();
+  ui.menuKind = "card";
   ui.menuSlug = slug;
   const items = [
     `<button class="menu-item" role="menuitem" data-details="${slug}" type="button">Details &amp; Release Notes</button>`,
@@ -605,19 +646,14 @@ function openMenu(slug, anchor) {
 
   el.menuOverlay.innerHTML = items.join("");
   el.menuOverlay.hidden = false;
-
-  const rect = anchor.getBoundingClientRect();
-  const menuW = el.menuOverlay.offsetWidth;
-  const menuH = el.menuOverlay.offsetHeight;
-  const left = Math.max(12, Math.min(window.innerWidth - menuW - 12, rect.right - menuW));
-  const top = rect.bottom + menuH + 12 > window.innerHeight ? Math.max(12, rect.top - menuH - 6) : rect.bottom + 6;
-  el.menuOverlay.style.left = `${left}px`;
-  el.menuOverlay.style.top = `${top}px`;
+  positionMenu(anchor);
 }
 
 function closeMenu() {
+  ui.menuKind = null;
   ui.menuSlug = null;
   el.menuOverlay.hidden = true;
+  el.sortBtn?.setAttribute("aria-expanded", "false");
 }
 
 function closeModal() {
@@ -639,7 +675,17 @@ document.addEventListener("click", (ev) => {
     return;
   }
 
-  if (!ev.target.closest("#menuOverlay")) closeMenu();
+  if (!ev.target.closest("#menuOverlay") && !ev.target.closest("#sortBtn")) closeMenu();
+
+  const sortOpt = ev.target.closest("[data-sort]");
+  if (sortOpt) {
+    const sort = sortOpt.dataset.sort;
+    closeMenu();
+    if (ui.snap?.settings.sort !== sort) {
+      patchSettings({ sort });
+    }
+    return;
+  }
 
   const filterBtn = ev.target.closest("[data-filter]");
   if (filterBtn) {
@@ -740,15 +786,6 @@ document.addEventListener("keydown", (ev) => {
   }
 });
 
-// Subtle pointer-tracking optical refraction highlight on hovered glass cards
-el.contentHost.addEventListener("pointermove", (ev) => {
-  const card = ev.target.closest(".app-card");
-  if (!card) return;
-  const r = card.getBoundingClientRect();
-  card.style.setProperty("--mx", `${ev.clientX - r.left}px`);
-  card.style.setProperty("--my", `${ev.clientY - r.top}px`);
-});
-
 window.addEventListener("resize", closeMenu);
 window.addEventListener("scroll", closeMenu, { passive: true });
 
@@ -792,7 +829,10 @@ el.settingsBtn.addEventListener("click", () => {
 });
 
 el.updateAllBtn.addEventListener("click", () => invoke("update_all").catch(() => {}));
-el.sortSelect.addEventListener("change", () => patchSettings({ sort: el.sortSelect.value }));
+el.sortBtn.addEventListener("click", (ev) => {
+  ev.stopPropagation();
+  openSortMenu();
+});
 el.searchInput.addEventListener("input", () => {
   ui.search = el.searchInput.value;
   render();

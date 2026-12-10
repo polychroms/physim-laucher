@@ -50,15 +50,15 @@
           <div class="filter-group" id="filterGroup" role="tablist" aria-label="Filter simulators"></div>
           <div class="toolbar-right">
             <button class="btn-warn btn-sm" id="updateAllBtn" type="button" hidden></button>
-            <label class="sort-wrap" id="sortWrap">
+            <div class="sort-wrap" id="sortWrap">
               <span class="sort-label">Order</span>
-              <select id="sortSelect" class="glass-select" aria-label="Sort simulators">
-                <option value="Suite">Lab index</option>
-                <option value="Name">Name</option>
-                <option value="Status">Status</option>
-                <option value="ReleaseDate">Release date</option>
-              </select>
-            </label>
+              <button id="sortBtn" class="glass-select" type="button" aria-haspopup="menu" aria-expanded="false">
+                <span id="sortBtnLabel">Lab index</span>
+                <svg class="select-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
             <div class="search-wrap">
               <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="11" cy="11" r="6.8" stroke="currentColor" stroke-width="1.7" />
