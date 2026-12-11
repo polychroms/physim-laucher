@@ -1039,6 +1039,17 @@ select:focus-visible {
   flex-shrink: 0;
 }
 
+.btn-variant {
+  padding: 0 11px;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: 11.8px;
+}
+
+.btn-variant[aria-expanded="true"] .select-chevron {
+  transform: rotate(180deg);
+}
+
 .btn-2d {
   min-width: 40px;
   padding: 0 10px;

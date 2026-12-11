@@ -21,6 +21,11 @@ const ICON_ARROW_RIGHT = `<svg class="btn-arrow" viewBox="0 0 24 24" fill="none"
 const ICON_ARROW_UP_RIGHT = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const ICON_MORE = `<svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>`;
 const ICON_CLOSE = `<svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const ICON_CHEVRON_DOWN = `<svg class="select-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const CHIMSIM_VARIANTS = [
+  ["Ai", "AI", "AI · Local Qwen2.5"],
+  ["NoAi", "No AI", "No AI · Pure Rust"],
+];
 
 const ui = {
   bootstrap: null,
@@ -245,6 +250,17 @@ function renderToolbar(snap, shownCount) {
   el.sectionCount.textContent = `${shownCount} ${shownCount === 1 ? "lab" : "labs"}`;
 }
 
+function variantShortLabel(variant) {
+  return variant === "NoAi" ? "No AI" : "AI";
+}
+
+function variantBtnHtml(app, small = false) {
+  if (!app.selectedVariant) return "";
+  const cls = small ? "btn-glass btn-sm btn-variant" : "btn-glass btn-variant";
+  const expanded = ui.menuKind === "variant" && ui.menuSlug === app.slug && !el.menuOverlay.hidden;
+  return `<button class="${cls}" data-variant-menu="${app.slug}" type="button" aria-haspopup="menu" aria-expanded="${expanded}" title="Choose ChimSim build image"><span>${variantShortLabel(app.selectedVariant)}</span>${ICON_CHEVRON_DOWN}</button>`;
+}
+
 function cardActionHtml(app) {
   if (app.phase.kind === "downloading") {
     const pct = app.phase.total > 0 ? Math.min(100, Math.round((app.phase.downloaded / app.phase.total) * 100)) : 0;
@@ -279,6 +295,9 @@ function cardActionHtml(app) {
   } else if (app.status === "update_available") {
     const ver = app.release?.version ?? "latest";
     primary = `<button class="btn-warn btn-grow" data-action="install" data-slug="${app.slug}" type="button">Update v${esc(ver)} ${ICON_ARROW_RIGHT}</button>`;
+  } else if (app.variantMismatch && app.selectedVariant) {
+    const checking = app.phase.kind === "checking";
+    primary = `<button class="btn-solid btn-grow" data-action="install" data-slug="${app.slug}" ${checking ? "disabled" : ""} type="button">${checking ? "Syncing..." : `Install ${variantShortLabel(app.selectedVariant)} ${ICON_ARROW_RIGHT}`}</button>`;
   } else if (app.status === "error" && !app.installed) {
     primary = `<button class="btn-danger btn-grow" data-action="check" data-slug="${app.slug}" type="button">Retry Sync</button>`;
   } else {
@@ -288,6 +307,7 @@ function cardActionHtml(app) {
   return `
     <div class="card-actions">
       ${primary}
+      ${variantBtnHtml(app)}
       <button class="btn-glass btn-icon" data-menu="${app.slug}" type="button" aria-label="More options for ${esc(app.fullName)}" aria-haspopup="menu">${ICON_MORE}</button>
     </div>
   `;
@@ -357,10 +377,12 @@ function renderTable(apps) {
           btn = `<button class="btn-solid btn-sm" data-action="install" data-slug="${app.slug}" type="button">Install</button>`;
         } else if (app.status === "update_available") {
           btn = `<button class="btn-warn btn-sm" data-action="install" data-slug="${app.slug}" type="button">Update</button>`;
+        } else if (app.variantMismatch && app.selectedVariant) {
+          btn = `<button class="btn-solid btn-sm" data-action="install" data-slug="${app.slug}" type="button">Install ${variantShortLabel(app.selectedVariant)}</button>`;
         } else if (app.status === "error" && !app.installed) {
           btn = `<button class="btn-danger btn-sm" data-action="check" data-slug="${app.slug}" type="button">Retry</button>`;
         }
-        act = `${btn}<button class="btn-glass btn-icon btn-sm" style="width:30px;padding:0" data-menu="${app.slug}" type="button" aria-label="More options">${ICON_MORE}</button>`;
+        act = `${variantBtnHtml(app, true)}${btn}<button class="btn-glass btn-icon btn-sm" style="width:30px;padding:0" data-menu="${app.slug}" type="button" aria-label="More options">${ICON_MORE}</button>`;
       }
 
       return `
@@ -449,8 +471,19 @@ function renderModal() {
     el.modalDialog.className = "glass-surface glass-modal";
     el.modalDialog.style.setProperty("--accent", rgb);
 
+    const installedVarNote = app.installed?.variant
+      ? `<span class="mono" style="color:var(--muted);font-size:11px;margin-left:4px">Installed: ${variantShortLabel(app.installed.variant)}</span>`
+      : "";
+    const imageRow = app.selectedVariant
+      ? [
+          "Image",
+          `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">${CHIMSIM_VARIANTS.map(([v, label]) => `<button class="filter-chip ${app.selectedVariant === v ? "is-active" : ""}" style="padding:3px 10px;font-size:11px" data-chimsim-variant="${v}" type="button">${label}</button>`).join("")}${installedVarNote}</div>`,
+        ]
+      : null;
+
     const rows = [
       ["Status", `${runningBadgeHtml(app)}${statusBadgeHtml(app.status)}`],
+      imageRow,
       ["Installed", app.installed ? `<span class="mono">v${esc(app.installed.version)} (${esc(app.installed.kind)})</span>` : "Not installed"],
       app.installed ? ["Location", `<span class="mono">${esc(app.installed.displayPath)}</span>`] : null,
       app.installed ? ["Integrity", app.installed.sha256Verified ? "SHA-256 verified" : "Detected locally"] : null,
@@ -491,7 +524,7 @@ function renderModal() {
       ${notes}
       <div class="modal-foot">
         ${app.installed ? `<button class="btn-cta" data-action="launch" data-slug="${app.slug}" type="button">Launch Lab ${ICON_ARROW_RIGHT}</button>` : `<button class="btn-solid" data-action="install" data-slug="${app.slug}" type="button">Install Lab</button>`}
-        ${app.installed && app.hasUpdate ? `<button class="btn-warn" data-action="install" data-slug="${app.slug}" type="button">Update Now</button>` : app.installed ? `<button class="btn-glass" data-action="install" data-slug="${app.slug}" type="button">Reinstall</button>` : ""}
+        ${app.installed && app.hasUpdate ? `<button class="btn-warn" data-action="install" data-slug="${app.slug}" type="button">Update Now</button>` : app.installed && app.variantMismatch && app.selectedVariant ? `<button class="btn-solid" data-action="install" data-slug="${app.slug}" type="button">Install ${variantShortLabel(app.selectedVariant)}</button>` : app.installed ? `<button class="btn-glass" data-action="install" data-slug="${app.slug}" type="button">Reinstall</button>` : ""}
         <button class="btn-glass" data-action="check" data-slug="${app.slug}" type="button">Check Update</button>
         ${app.installed ? `<button class="btn-glass" data-open="folder" data-slug="${app.slug}" type="button">Open Folder</button>` : ""}
         ${app.release ? `<button class="btn-glass" data-open="release" data-slug="${app.slug}" type="button">Release Page</button>` : ""}
@@ -631,6 +664,26 @@ function openSortMenu() {
   positionMenu(el.sortBtn);
 }
 
+function openVariantMenu(slug, anchor) {
+  const app = ui.snap?.apps.find((a) => a.slug === slug);
+  if (!app || !app.selectedVariant) return;
+  if (ui.menuKind === "variant" && ui.menuSlug === slug && !el.menuOverlay.hidden) {
+    closeMenu();
+    return;
+  }
+  closeMenu();
+  ui.menuKind = "variant";
+  ui.menuSlug = slug;
+  const cur = app.selectedVariant;
+  el.menuOverlay.innerHTML = CHIMSIM_VARIANTS.map(
+    ([val, _shortLabel, desc]) =>
+      `<button class="menu-item ${cur === val ? "is-selected" : ""}" role="menuitem" data-chimsim-variant="${val}" type="button"><span>${desc}</span>${cur === val ? "<span>✓</span>" : ""}</button>`,
+  ).join("");
+  el.menuOverlay.hidden = false;
+  anchor.setAttribute("aria-expanded", "true");
+  positionMenu(anchor);
+}
+
 function openMenu(slug, anchor) {
   const app = ui.snap?.apps.find((a) => a.slug === slug);
   if (!app) return;
@@ -641,10 +694,16 @@ function openMenu(slug, anchor) {
   closeMenu();
   ui.menuKind = "card";
   ui.menuSlug = slug;
+  const installItemLabel = app.hasUpdate
+    ? "Install Update"
+    : app.variantMismatch && app.selectedVariant
+      ? `Install ${variantShortLabel(app.selectedVariant)}`
+      : "Reinstall";
   const items = [
+    app.installed && app.variantMismatch ? `<button class="menu-item" role="menuitem" data-action="launch" data-slug="${slug}" type="button">Launch Installed Lab</button>` : "",
     `<button class="menu-item" role="menuitem" data-details="${slug}" type="button">Details &amp; Release Notes</button>`,
     `<button class="menu-item" role="menuitem" data-action="check" data-slug="${slug}" type="button">Check for Update</button>`,
-    app.installed ? `<button class="menu-item" role="menuitem" data-action="install" data-slug="${slug}" type="button">${app.hasUpdate ? "Install Update" : "Reinstall"}</button>` : `<button class="menu-item" role="menuitem" data-action="install" data-slug="${slug}" type="button">Install Lab</button>`,
+    app.installed ? `<button class="menu-item" role="menuitem" data-action="install" data-slug="${slug}" type="button">${installItemLabel}</button>` : `<button class="menu-item" role="menuitem" data-action="install" data-slug="${slug}" type="button">Install Lab</button>`,
     app.installed ? `<button class="menu-item" role="menuitem" data-open="folder" data-slug="${slug}" type="button">Open Install Folder</button>` : "",
     `<button class="menu-item" role="menuitem" data-open="repo" data-slug="${slug}" type="button">Open GitHub Repository</button>`,
     app.installed && app.installed.writable ? `<div class="menu-sep"></div><button class="menu-item is-danger" role="menuitem" data-action="uninstall" data-slug="${slug}" type="button">Uninstall</button>` : "",
@@ -660,6 +719,9 @@ function closeMenu() {
   ui.menuSlug = null;
   el.menuOverlay.hidden = true;
   el.sortBtn?.setAttribute("aria-expanded", "false");
+  for (const btn of document.querySelectorAll("[data-variant-menu]")) {
+    btn.setAttribute("aria-expanded", "false");
+  }
 }
 
 function closeModal() {
@@ -674,6 +736,13 @@ function patchSettings(patch) {
 
 // Event delegation
 document.addEventListener("click", (ev) => {
+  const variantMenuBtn = ev.target.closest("[data-variant-menu]");
+  if (variantMenuBtn) {
+    ev.stopPropagation();
+    openVariantMenu(variantMenuBtn.dataset.variantMenu, variantMenuBtn);
+    return;
+  }
+
   const menuBtn = ev.target.closest("[data-menu]");
   if (menuBtn) {
     ev.stopPropagation();
@@ -682,6 +751,16 @@ document.addEventListener("click", (ev) => {
   }
 
   if (!ev.target.closest("#menuOverlay") && !ev.target.closest("#sortBtn")) closeMenu();
+
+  const chimVariantOpt = ev.target.closest("[data-chimsim-variant]");
+  if (chimVariantOpt) {
+    const chimsimVariant = chimVariantOpt.dataset.chimsimVariant;
+    closeMenu();
+    if (ui.snap?.settings.chimsim_variant !== chimsimVariant) {
+      patchSettings({ chimsimVariant });
+    }
+    return;
+  }
 
   const sortOpt = ev.target.closest("[data-sort]");
   if (sortOpt) {

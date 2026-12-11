@@ -1,5 +1,5 @@
 use crate::catalog::{normalize_version, AppId, AppMeta};
-use crate::state::now_epoch_secs;
+use crate::state::{now_epoch_secs, ChimSimVariant};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::io::Read;
@@ -57,12 +57,13 @@ fn host_arch() -> &'static str {
     std::env::consts::ARCH
 }
 
-pub fn candidate_asset_names(
+pub fn candidate_asset_names_with_variant(
     id: AppId,
     tag_name: &str,
     os: &str,
     arch: &str,
     prefer_appimage: bool,
+    chimsim_variant: ChimSimVariant,
 ) -> Vec<String> {
     let ver = normalize_version(tag_name);
     let tag = if tag_name.starts_with('v') {
@@ -84,14 +85,16 @@ pub fn candidate_asset_names(
 
     match (id, os, arch) {
         (AppId::ChimSim, "linux", "x86_64" | "aarch64") => {
+            let suffix = match chimsim_variant {
+                ChimSimVariant::Ai => "-ai",
+                ChimSimVariant::NoAi => "-no-ai",
+            };
             let appimages = [
-                format!("ChimSim-{}-linux-{}-ai.AppImage", tag, arch),
-                format!("ChimSim-{}-linux-{}-no-ai.AppImage", tag, arch),
+                format!("ChimSim-{}-linux-{}{}.AppImage", tag, arch, suffix),
                 format!("ChimSim-{}-linux-{}.AppImage", tag, arch),
             ];
             let tars = [
-                format!("ChimSim-{}-linux-{}-ai.tar.gz", tag, arch),
-                format!("ChimSim-{}-linux-{}-no-ai.tar.gz", tag, arch),
+                format!("ChimSim-{}-linux-{}{}.tar.gz", tag, arch, suffix),
                 format!("ChimSim-{}-linux-{}.tar.gz", tag, arch),
             ];
             if prefer_appimage {
@@ -100,12 +103,17 @@ pub fn candidate_asset_names(
                 tars.into_iter().chain(appimages).collect()
             }
         }
-        (AppId::ChimSim, "windows", "x86_64" | "aarch64") => vec![
-            format!("ChimSim-{}-windows-x86_64-ai.zip", tag),
-            format!("ChimSim-{}-windows-x86_64-no-ai.zip", tag),
-            format!("ChimSim-{}-windows-x86_64.zip", tag),
-            "chimsim.exe".to_string(),
-        ],
+        (AppId::ChimSim, "windows", "x86_64" | "aarch64") => {
+            let suffix = match chimsim_variant {
+                ChimSimVariant::Ai => "-ai",
+                ChimSimVariant::NoAi => "-no-ai",
+            };
+            vec![
+                format!("ChimSim-{}-windows-x86_64{}.zip", tag, suffix),
+                format!("ChimSim-{}-windows-x86_64.zip", tag),
+                "chimsim.exe".to_string(),
+            ]
+        }
         (AppId::ChimSim, _, _) => Vec::new(),
         (AppId::Rssim, "linux", "x86_64") => {
             let tar = format!("rssim-{}-x86_64-linux.tar.gz", tag);
@@ -392,14 +400,18 @@ fn fetch_latest_for_target(
     }
 }
 
-pub fn fetch_latest_release(meta: &AppMeta, prefer_appimage: bool) -> Result<ReleaseInfo, String> {
+pub fn fetch_latest_release_with_variant(
+    meta: &AppMeta,
+    prefer_appimage: bool,
+    chimsim_variant: ChimSimVariant,
+) -> Result<ReleaseInfo, String> {
     let target = ReleaseTarget {
         slug: meta.slug,
         full_name: meta.full_name,
         github_repo: meta.github_repo,
     };
     fetch_latest_for_target(&target, &|tag, os, arch| {
-        candidate_asset_names(meta.id, tag, os, arch, prefer_appimage)
+        candidate_asset_names_with_variant(meta.id, tag, os, arch, prefer_appimage, chimsim_variant)
     })
 }
 
@@ -506,6 +518,9 @@ deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef  rssim-v0.10.0-
 
     #[test]
     fn candidate_assets_match_all_os_conventions() {
+        let candidate_asset_names = |id, tag, os, arch, appimg| {
+            candidate_asset_names_with_variant(id, tag, os, arch, appimg, ChimSimVariant::Ai)
+        };
         assert_eq!(
             candidate_asset_names(AppId::LiquidRust, "v1.0.1", "linux", "x86_64", false),
             vec!["liquid-rust-linux-x86_64.tar.gz"]
@@ -591,16 +606,20 @@ deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef  rssim-v0.10.0-
             candidate_asset_names(AppId::TextileRust, "v0.1.0", "macos", "aarch64", false)[0],
             "textile-rust-macos-arm64.tar.gz"
         );
-        let chim_tar = candidate_asset_names(AppId::ChimSim, "v0.3.2", "linux", "x86_64", false);
-        assert_eq!(chim_tar[0], "ChimSim-v0.3.2-linux-x86_64-ai.tar.gz");
-        assert!(chim_tar.contains(&"ChimSim-v0.3.2-linux-x86_64-no-ai.tar.gz".to_string()));
-        assert!(chim_tar.contains(&"ChimSim-v0.3.2-linux-x86_64.tar.gz".to_string()));
-        let chim_app = candidate_asset_names(AppId::ChimSim, "v0.3.2", "linux", "x86_64", true);
-        assert_eq!(chim_app[0], "ChimSim-v0.3.2-linux-x86_64-ai.AppImage");
-        assert!(chim_app.contains(&"ChimSim-v0.3.2-linux-x86_64.AppImage".to_string()));
-        let chim_win = candidate_asset_names(AppId::ChimSim, "v0.3.2", "windows", "x86_64", false);
-        assert_eq!(chim_win[0], "ChimSim-v0.3.2-windows-x86_64-ai.zip");
-        assert!(chim_win.contains(&"ChimSim-v0.3.2-windows-x86_64.zip".to_string()));
+        let chim_tar_ai = candidate_asset_names_with_variant(AppId::ChimSim, "v0.3.2", "linux", "x86_64", false, ChimSimVariant::Ai);
+        assert_eq!(chim_tar_ai[0], "ChimSim-v0.3.2-linux-x86_64-ai.tar.gz");
+        assert!(!chim_tar_ai.contains(&"ChimSim-v0.3.2-linux-x86_64-no-ai.tar.gz".to_string()));
+        assert!(chim_tar_ai.contains(&"ChimSim-v0.3.2-linux-x86_64.tar.gz".to_string()));
+
+        let chim_app_no_ai = candidate_asset_names_with_variant(AppId::ChimSim, "v0.3.2", "linux", "x86_64", true, ChimSimVariant::NoAi);
+        assert_eq!(chim_app_no_ai[0], "ChimSim-v0.3.2-linux-x86_64-no-ai.AppImage");
+        assert!(!chim_app_no_ai.contains(&"ChimSim-v0.3.2-linux-x86_64-ai.AppImage".to_string()));
+        assert!(chim_app_no_ai.contains(&"ChimSim-v0.3.2-linux-x86_64.AppImage".to_string()));
+
+        let chim_win_ai = candidate_asset_names_with_variant(AppId::ChimSim, "v0.3.2", "windows", "x86_64", false, ChimSimVariant::Ai);
+        assert_eq!(chim_win_ai[0], "ChimSim-v0.3.2-windows-x86_64-ai.zip");
+        let chim_win_no_ai = candidate_asset_names_with_variant(AppId::ChimSim, "v0.3.2", "windows", "x86_64", false, ChimSimVariant::NoAi);
+        assert_eq!(chim_win_no_ai[0], "ChimSim-v0.3.2-windows-x86_64-no-ai.zip");
         assert!(candidate_asset_names(AppId::ChimSim, "v0.3.2", "macos", "aarch64", false).is_empty());
         assert_eq!(
             launcher_candidate_assets("v0.4.0", "linux", "x86_64", true)[0],

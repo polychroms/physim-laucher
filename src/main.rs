@@ -12,7 +12,7 @@ use crate::installer::{
     resolve_self_target,
 };
 use crate::release::{
-    download_and_verify, fetch_launcher_release, fetch_latest_release, LAUNCHER_VERSION,
+    download_and_verify, fetch_launcher_release, fetch_latest_release_with_variant, LAUNCHER_VERSION,
 };
 use crate::state::{load_state, save_state};
 use std::cmp::Ordering;
@@ -43,7 +43,7 @@ fn run_cli_check() -> i32 {
             .as_ref()
             .map(|i| format!("{} ({})", i.version, i.path.display()))
             .unwrap_or_else(|| "not installed".to_string());
-        match fetch_latest_release(meta, false) {
+        match fetch_latest_release_with_variant(meta, false, state.settings.chimsim_variant) {
             Ok(rel) => {
                 let status = match &installed {
                     None => "available",

@@ -38,6 +38,13 @@ pub enum InstallKind {
     AppImage,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ChimSimVariant {
+    #[default]
+    Ai,
+    NoAi,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct InstallRecord {
     pub version: String,
@@ -50,6 +57,8 @@ pub struct InstallRecord {
     pub size_bytes: u64,
     #[serde(default)]
     pub sha256_verified: bool,
+    #[serde(default)]
+    pub variant: Option<ChimSimVariant>,
     #[serde(default)]
     pub managed_files: Vec<PathBuf>,
 }
@@ -70,6 +79,8 @@ pub struct Settings {
     pub desktop_integration: bool,
     #[serde(default = "default_install_dir")]
     pub install_dir: PathBuf,
+    #[serde(default)]
+    pub chimsim_variant: ChimSimVariant,
 }
 
 fn default_true() -> bool {
@@ -86,6 +97,7 @@ impl Default for Settings {
             auto_update_launcher: true,
             desktop_integration: true,
             install_dir: default_install_dir(),
+            chimsim_variant: ChimSimVariant::Ai,
         }
     }
 }

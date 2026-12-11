@@ -3,7 +3,8 @@ use crate::catalog::{normalize_version, AppId, AppMeta};
 use crate::catalog::compare_versions;
 use crate::release::ReleaseInfo;
 use crate::state::{
-    default_install_dir, home_dir, InstallKind, InstallRecord, LauncherState, Settings,
+    default_install_dir, home_dir, ChimSimVariant, InstallKind, InstallRecord, LauncherState,
+    Settings,
 };
 use flate2::read::GzDecoder;
 use std::collections::HashSet;
@@ -23,6 +24,19 @@ pub struct DetectedInstall {
     pub writable: bool,
     pub shadowed_paths: Vec<PathBuf>,
     pub sha256_verified: bool,
+    pub variant: Option<ChimSimVariant>,
+}
+
+pub fn detect_chimsim_variant_from_name(name: &str) -> Option<ChimSimVariant> {
+    let lower = name.to_ascii_lowercase();
+    // Check "-no-ai" before "-ai" because "-no-ai" contains "-ai".
+    if lower.contains("-no-ai") {
+        Some(ChimSimVariant::NoAi)
+    } else if lower.contains("-ai") {
+        Some(ChimSimVariant::Ai)
+    } else {
+        None
+    }
 }
 
 fn is_executable_file(path: &Path) -> bool {
@@ -298,18 +312,30 @@ pub fn detect_app(meta: &AppMeta, state: &mut LauncherState) -> Option<DetectedI
 
     let (mtime_secs, size_bytes) = file_mtime_and_size(&primary_path);
     let cached_rec = state.installed.get(meta.slug).cloned();
+    let filename_variant = (meta.id == AppId::ChimSim)
+        .then(|| {
+            primary_path
+                .file_name()
+                .and_then(|s| s.to_str())
+                .and_then(detect_chimsim_variant_from_name)
+        })
+        .flatten();
 
-    let (version, sha256_verified) = match cached_rec {
+    let (version, sha256_verified, variant) = match cached_rec {
         Some(rec)
             if rec.path == primary_path
                 && rec.mtime_secs == mtime_secs
                 && rec.size_bytes == size_bytes
                 && rec.version != "unknown" =>
         {
-            (rec.version, rec.sha256_verified)
+            (rec.version, rec.sha256_verified, filename_variant.or(rec.variant))
         }
         old_rec => {
             let version = probe_version(meta, &primary_path, primary_kind);
+            let same_file = old_rec
+                .as_ref()
+                .filter(|r| r.path == primary_path && r.mtime_secs == mtime_secs && r.size_bytes == size_bytes);
+            let variant = filename_variant.or_else(|| same_file.and_then(|r| r.variant));
             let managed_files = old_rec
                 .as_ref()
                 .filter(|r| r.path == primary_path)
@@ -324,10 +350,11 @@ pub fn detect_app(meta: &AppMeta, state: &mut LauncherState) -> Option<DetectedI
                     mtime_secs,
                     size_bytes,
                     sha256_verified: false,
+                    variant,
                     managed_files,
                 },
             );
-            (version, false)
+            (version, false, variant)
         }
     };
 
@@ -338,6 +365,7 @@ pub fn detect_app(meta: &AppMeta, state: &mut LauncherState) -> Option<DetectedI
         kind: primary_kind,
         shadowed_paths,
         sha256_verified,
+        variant,
     })
 }
 
@@ -867,6 +895,9 @@ pub fn install_release(
     };
 
     let (mtime_secs, size_bytes) = file_mtime_and_size(&target_path);
+    let variant = (meta.id == AppId::ChimSim)
+        .then(|| detect_chimsim_variant_from_name(&release.asset_name))
+        .flatten();
     Ok(InstallRecord {
         version: release.version.clone(),
         path: target_path,
@@ -874,6 +905,7 @@ pub fn install_release(
         mtime_secs,
         size_bytes,
         sha256_verified: release.expected_sha256.is_some(),
+        variant,
         managed_files,
     })
 }
@@ -1080,6 +1112,18 @@ mod tests {
             parse_appimage_version("ChimSim-v0.3.2-linux-x86_64-ai.AppImage", &["ChimSim-"])
                 .as_deref(),
             Some("0.3.2")
+        );
+        assert_eq!(
+            detect_chimsim_variant_from_name("ChimSim-v0.3.2-linux-x86_64-no-ai.AppImage"),
+            Some(ChimSimVariant::NoAi)
+        );
+        assert_eq!(
+            detect_chimsim_variant_from_name("ChimSim-v0.3.2-linux-x86_64-ai.tar.gz"),
+            Some(ChimSimVariant::Ai)
+        );
+        assert_eq!(
+            detect_chimsim_variant_from_name("ChimSim-v0.3.0-linux-x86_64.AppImage"),
+            None
         );
     }
 

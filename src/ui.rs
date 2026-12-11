@@ -7,12 +7,12 @@ use crate::installer::{
     DetectedInstall,
 };
 use crate::release::{
-    download_and_verify, fetch_launcher_release, fetch_latest_release, ReleaseInfo,
+    download_and_verify, fetch_launcher_release, fetch_latest_release_with_variant, ReleaseInfo,
     LAUNCHER_GITHUB_REPO, LAUNCHER_VERSION,
 };
 use crate::state::{
-    default_install_dir, home_dir, load_state, now_epoch_secs, save_state, InstallKind,
-    LauncherState, Settings, SortOrder, ThemeMode, ViewMode,
+    default_install_dir, home_dir, load_state, now_epoch_secs, save_state, ChimSimVariant,
+    InstallKind, LauncherState, Settings, SortOrder, ThemeMode, ViewMode,
 };
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
@@ -105,6 +105,15 @@ impl AppRuntime {
         matches!(self.status(), AppStatus::UpdateAvailable)
     }
 
+    fn has_variant_mismatch(&self, chimsim_variant: ChimSimVariant) -> bool {
+        self.meta.id == AppId::ChimSim
+            && self
+                .installed
+                .as_ref()
+                .and_then(|i| i.variant)
+                .is_some_and(|v| v != chimsim_variant)
+    }
+
     fn is_busy(&self) -> bool {
         matches!(
             self.phase,
@@ -191,7 +200,7 @@ impl Core {
         let apps = AppId::ALL
             .into_iter()
             .filter_map(|id| self.apps.get(&id))
-            .map(app_to_dto)
+            .map(|app| app_to_dto(app, self.state.settings.chimsim_variant))
             .collect();
         let last_check_label = self
             .state
@@ -268,6 +277,7 @@ struct InstalledDto {
     kind: InstallKind,
     writable: bool,
     sha256_verified: bool,
+    variant: Option<ChimSimVariant>,
     shadowed_paths: Vec<String>,
 }
 
@@ -351,6 +361,8 @@ struct AppDto {
     status: AppStatus,
     running: bool,
     has_update: bool,
+    variant_mismatch: bool,
+    selected_variant: Option<ChimSimVariant>,
     version_summary: String,
     installed: Option<InstalledDto>,
     release: Option<ReleaseDto>,
@@ -367,6 +379,7 @@ struct SettingsPatch {
     auto_update_launcher: Option<bool>,
     desktop_integration: Option<bool>,
     install_dir: Option<String>,
+    chimsim_variant: Option<ChimSimVariant>,
 }
 
 fn parse_app_id(slug: &str) -> Result<AppId, String> {
@@ -419,7 +432,7 @@ fn format_version_summary(
     }
 }
 
-fn app_to_dto(app: &AppRuntime) -> AppDto {
+fn app_to_dto(app: &AppRuntime, chimsim_variant: ChimSimVariant) -> AppDto {
     let phase = match &app.phase {
         AppPhase::Idle => PhaseDto::Idle,
         AppPhase::Checking => PhaseDto::Checking,
@@ -445,12 +458,14 @@ fn app_to_dto(app: &AppRuntime) -> AppDto {
         kind: i.kind,
         writable: i.writable,
         sha256_verified: i.sha256_verified,
+        variant: i.variant,
         shadowed_paths: i
             .shadowed_paths
             .iter()
             .map(|p| shorten_home(p))
             .collect(),
     });
+    let selected_variant = (app.meta.id == AppId::ChimSim).then_some(chimsim_variant);
     AppDto {
         slug: app.meta.slug,
         index_label: app.meta.index_label,
@@ -466,6 +481,8 @@ fn app_to_dto(app: &AppRuntime) -> AppDto {
         status: app.status(),
         running: app.running_count > 0,
         has_update: app.has_update(),
+        variant_mismatch: app.has_variant_mismatch(chimsim_variant),
+        selected_variant,
         version_summary: format_version_summary(
             app.installed.as_ref(),
             app.release.as_ref(),
@@ -536,8 +553,9 @@ fn emit_snapshot(app: &AppHandle, core: &Core) {
 }
 
 fn spawn_check_app(core_arc: &Arc<Mutex<Core>>, app_handle: &AppHandle, id: AppId) {
-    let (meta, prefer_appimage) = {
+    let (meta, prefer_appimage, chimsim_variant) = {
         let mut core = core_arc.lock().unwrap_or_else(|e| e.into_inner());
+        let chimsim_variant = core.state.settings.chimsim_variant;
         let Some(entry) = core.apps.get_mut(&id) else {
             return;
         };
@@ -551,13 +569,13 @@ fn spawn_check_app(core_arc: &Arc<Mutex<Core>>, app_handle: &AppHandle, id: AppI
             .is_some_and(|i| i.kind == InstallKind::AppImage);
         let meta = entry.meta;
         emit_snapshot(app_handle, &core);
-        (meta, prefer)
+        (meta, prefer, chimsim_variant)
     };
 
     let core_bg = Arc::clone(core_arc);
     let handle_bg = app_handle.clone();
     std::thread::spawn(move || {
-        let result = fetch_latest_release(meta, prefer_appimage);
+        let result = fetch_latest_release_with_variant(meta, prefer_appimage, chimsim_variant);
         let mut core = core_bg.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(entry) = core.apps.get_mut(&id) {
             match result {
@@ -1043,42 +1061,60 @@ fn uninstall_app_cmd(
 
 #[tauri::command]
 fn update_settings(app: AppHandle, shared: State<'_, SharedCore>, patch: SettingsPatch) {
-    let mut core = shared.0.lock().unwrap_or_else(|e| e.into_inner());
-    let mut dir_changed = false;
-    if let Some(theme) = patch.theme {
-        core.state.settings.theme = theme;
-    }
-    if let Some(view) = patch.view {
-        core.state.settings.view = view;
-    }
-    if let Some(sort) = patch.sort {
-        core.state.settings.sort = sort;
-    }
-    if let Some(v) = patch.auto_check_on_start {
-        core.state.settings.auto_check_on_start = v;
-    }
-    if let Some(v) = patch.auto_update_launcher {
-        core.state.settings.auto_update_launcher = v;
-    }
-    if let Some(v) = patch.desktop_integration {
-        core.state.settings.desktop_integration = v;
-    }
-    if let Some(dir) = patch.install_dir {
-        let trimmed = dir.trim();
-        if !trimmed.is_empty() {
-            let next = PathBuf::from(trimmed);
-            if next != core.state.settings.install_dir {
-                core.state.settings.install_dir = next;
-                dir_changed = true;
+    let variant_changed = {
+        let mut core = shared.0.lock().unwrap_or_else(|e| e.into_inner());
+        let mut dir_changed = false;
+        let mut variant_changed = false;
+        if let Some(theme) = patch.theme {
+            core.state.settings.theme = theme;
+        }
+        if let Some(view) = patch.view {
+            core.state.settings.view = view;
+        }
+        if let Some(sort) = patch.sort {
+            core.state.settings.sort = sort;
+        }
+        if let Some(v) = patch.auto_check_on_start {
+            core.state.settings.auto_check_on_start = v;
+        }
+        if let Some(v) = patch.auto_update_launcher {
+            core.state.settings.auto_update_launcher = v;
+        }
+        if let Some(v) = patch.desktop_integration {
+            core.state.settings.desktop_integration = v;
+        }
+        if let Some(variant) = patch.chimsim_variant {
+            if variant != core.state.settings.chimsim_variant {
+                core.state.settings.chimsim_variant = variant;
+                variant_changed = true;
+                if let Some(entry) = core.apps.get_mut(&AppId::ChimSim) {
+                    if !entry.is_busy() {
+                        entry.release = None;
+                    }
+                }
             }
         }
+        if let Some(dir) = patch.install_dir {
+            let trimmed = dir.trim();
+            if !trimmed.is_empty() {
+                let next = PathBuf::from(trimmed);
+                if next != core.state.settings.install_dir {
+                    core.state.settings.install_dir = next;
+                    dir_changed = true;
+                }
+            }
+        }
+        if dir_changed {
+            core.rescan();
+        } else {
+            core.persist();
+        }
+        emit_snapshot(&app, &core);
+        variant_changed
+    };
+    if variant_changed {
+        spawn_check_app(&shared.0, &app, AppId::ChimSim);
     }
-    if dir_changed {
-        core.rescan();
-    } else {
-        core.persist();
-    }
-    emit_snapshot(&app, &core);
 }
 
 #[tauri::command]
@@ -1464,5 +1500,30 @@ mod tests {
             core.banner.as_ref().map(|b| b.message.as_str()),
             Some("LightLab is ready")
         );
+    }
+
+    #[test]
+    fn variant_mismatch_tracks_installed_chimsim_build_against_selection() {
+        let mut runtime = AppRuntime {
+            meta: AppId::ChimSim.meta(),
+            installed: Some(DetectedInstall {
+                version: "0.3.2".to_string(),
+                path: PathBuf::from("/tmp/ChimSim-v0.3.2-linux-x86_64-ai.AppImage"),
+                kind: InstallKind::AppImage,
+                writable: true,
+                shadowed_paths: Vec::new(),
+                sha256_verified: true,
+                variant: Some(ChimSimVariant::Ai),
+            }),
+            release: None,
+            phase: AppPhase::Idle,
+            cancel: None,
+            running_count: 0,
+        };
+        assert!(!runtime.has_variant_mismatch(ChimSimVariant::Ai));
+        assert!(runtime.has_variant_mismatch(ChimSimVariant::NoAi));
+
+        runtime.installed.as_mut().unwrap().variant = None;
+        assert!(!runtime.has_variant_mismatch(ChimSimVariant::NoAi));
     }
 }
