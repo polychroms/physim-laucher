@@ -1076,6 +1076,11 @@ mod tests {
                 .as_deref(),
             Some("0.3.0")
         );
+        assert_eq!(
+            parse_appimage_version("ChimSim-v0.3.2-linux-x86_64-ai.AppImage", &["ChimSim-"])
+                .as_deref(),
+            Some("0.3.2")
+        );
     }
 
     #[test]

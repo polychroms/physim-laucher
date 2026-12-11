@@ -1,14 +1,16 @@
 use crate::catalog::{normalize_version, AppId, AppMeta};
+use crate::state::now_epoch_secs;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::io::Read;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::OnceLock;
 use std::time::Duration;
 
 const USER_AGENT: &str = concat!("PhysimLauncher/", env!("CARGO_PKG_VERSION"));
 pub const LAUNCHER_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const LAUNCHER_GITHUB_REPO: &str = "polychroms/physim-laucher";
+static API_RATE_LIMIT_UNTIL: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Clone, Debug)]
 pub struct ReleaseInfo {
@@ -82,15 +84,25 @@ pub fn candidate_asset_names(
 
     match (id, os, arch) {
         (AppId::ChimSim, "linux", "x86_64" | "aarch64") => {
-            let tar = format!("ChimSim-{}-linux-{}.tar.gz", tag, arch);
-            let appimage = format!("ChimSim-{}-linux-{}.AppImage", tag, arch);
+            let appimages = [
+                format!("ChimSim-{}-linux-{}-ai.AppImage", tag, arch),
+                format!("ChimSim-{}-linux-{}-no-ai.AppImage", tag, arch),
+                format!("ChimSim-{}-linux-{}.AppImage", tag, arch),
+            ];
+            let tars = [
+                format!("ChimSim-{}-linux-{}-ai.tar.gz", tag, arch),
+                format!("ChimSim-{}-linux-{}-no-ai.tar.gz", tag, arch),
+                format!("ChimSim-{}-linux-{}.tar.gz", tag, arch),
+            ];
             if prefer_appimage {
-                vec![appimage, tar]
+                appimages.into_iter().chain(tars).collect()
             } else {
-                vec![tar, appimage]
+                tars.into_iter().chain(appimages).collect()
             }
         }
         (AppId::ChimSim, "windows", "x86_64" | "aarch64") => vec![
+            format!("ChimSim-{}-windows-x86_64-ai.zip", tag),
+            format!("ChimSim-{}-windows-x86_64-no-ai.zip", tag),
             format!("ChimSim-{}-windows-x86_64.zip", tag),
             "chimsim.exe".to_string(),
         ],
@@ -226,6 +238,10 @@ fn fetch_from_github_api(
     target: &ReleaseTarget<'_>,
     candidates_fn: &dyn Fn(&str, &str, &str) -> Vec<String>,
 ) -> Result<ReleaseInfo, String> {
+    let now = now_epoch_secs();
+    if now < API_RATE_LIMIT_UNTIL.load(Ordering::Relaxed) {
+        return Err("GitHub API rate limit cached".to_string());
+    }
     let api_url = format!(
         "https://api.github.com/repos/{}/releases/latest",
         target.github_repo
@@ -235,7 +251,17 @@ fn fetch_from_github_api(
         .timeout(Duration::from_secs(20))
         .set("Accept", "application/vnd.github+json")
         .call()
-        .map_err(|e| format!("GitHub API failed: {}", e))?;
+        .map_err(|e| {
+            if let ureq::Error::Status(403 | 429, ref err_resp) = e {
+                let reset = err_resp
+                    .header("x-ratelimit-reset")
+                    .and_then(|s| s.parse::<u64>().ok())
+                    .filter(|&ts| ts > now)
+                    .unwrap_or_else(|| now + 300);
+                API_RATE_LIMIT_UNTIL.store(reset, Ordering::Relaxed);
+            }
+            format!("GitHub API failed: {}", e)
+        })?;
     let body = resp
         .into_string()
         .map_err(|e| format!("Invalid GitHub response: {}", e))?;
@@ -362,7 +388,7 @@ fn fetch_latest_for_target(
     match fetch_from_github_api(target, candidates_fn) {
         Ok(rel) => Ok(rel),
         Err(api_err) => fetch_from_github_redirect(target, candidates_fn)
-            .map_err(|redir_err| format!("{}; {}", api_err, redir_err)),
+            .map_err(|redir_err| format!("{} ({})", redir_err, api_err)),
     }
 }
 
@@ -565,19 +591,17 @@ deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef  rssim-v0.10.0-
             candidate_asset_names(AppId::TextileRust, "v0.1.0", "macos", "aarch64", false)[0],
             "textile-rust-macos-arm64.tar.gz"
         );
-        assert_eq!(
-            candidate_asset_names(AppId::ChimSim, "v0.3.0", "linux", "x86_64", false)[0],
-            "ChimSim-v0.3.0-linux-x86_64.tar.gz"
-        );
-        assert_eq!(
-            candidate_asset_names(AppId::ChimSim, "v0.3.0", "linux", "x86_64", true)[0],
-            "ChimSim-v0.3.0-linux-x86_64.AppImage"
-        );
-        assert_eq!(
-            candidate_asset_names(AppId::ChimSim, "v0.3.0", "windows", "x86_64", false)[0],
-            "ChimSim-v0.3.0-windows-x86_64.zip"
-        );
-        assert!(candidate_asset_names(AppId::ChimSim, "v0.3.0", "macos", "aarch64", false).is_empty());
+        let chim_tar = candidate_asset_names(AppId::ChimSim, "v0.3.2", "linux", "x86_64", false);
+        assert_eq!(chim_tar[0], "ChimSim-v0.3.2-linux-x86_64-ai.tar.gz");
+        assert!(chim_tar.contains(&"ChimSim-v0.3.2-linux-x86_64-no-ai.tar.gz".to_string()));
+        assert!(chim_tar.contains(&"ChimSim-v0.3.2-linux-x86_64.tar.gz".to_string()));
+        let chim_app = candidate_asset_names(AppId::ChimSim, "v0.3.2", "linux", "x86_64", true);
+        assert_eq!(chim_app[0], "ChimSim-v0.3.2-linux-x86_64-ai.AppImage");
+        assert!(chim_app.contains(&"ChimSim-v0.3.2-linux-x86_64.AppImage".to_string()));
+        let chim_win = candidate_asset_names(AppId::ChimSim, "v0.3.2", "windows", "x86_64", false);
+        assert_eq!(chim_win[0], "ChimSim-v0.3.2-windows-x86_64-ai.zip");
+        assert!(chim_win.contains(&"ChimSim-v0.3.2-windows-x86_64.zip".to_string()));
+        assert!(candidate_asset_names(AppId::ChimSim, "v0.3.2", "macos", "aarch64", false).is_empty());
         assert_eq!(
             launcher_candidate_assets("v0.4.0", "linux", "x86_64", true)[0],
             "Physim_Launcher-0.4.0-x86_64.AppImage"

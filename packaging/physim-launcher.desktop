@@ -11,4 +11,4 @@ StartupNotify=true
 StartupWMClass=physim-launcher
 Categories=Utility;Science;Physics;PackageManager;
 Keywords=physim;liquid-rust;rssim;rusted-physics;lightlab;particlelab;tessercalc;textile-rust;chimsim;launcher;updater;physics;chemistry;simulation;
-X-AppImage-Version=0.8.2
+X-AppImage-Version=0.8.3
