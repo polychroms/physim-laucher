@@ -1,8 +1,8 @@
 [package]
 name = "physim-launcher"
-version = "0.7.6"
+version = "0.8.0"
 edition = "2021"
-description = "Cross-platform desktop launcher and updater for PolyChroms physics and math studios (liquid-rust, rssim, rusted-physics, lightlab, particlelab, tessercalc, textile-rust)"
+description = "Cross-platform desktop launcher and updater for PolyChroms physics, math, and chemistry studios (liquid-rust, rssim, rusted-physics, lightlab, particlelab, tessercalc, textile-rust, chimsim)"
 license = "MIT"
 repository = "https://github.com/polychroms/physim-laucher"
 

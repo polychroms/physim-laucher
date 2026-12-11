@@ -9,13 +9,14 @@ Cross-platform desktop launcher and updater built with Rust and Tauri 2 for the 
 - **ParticleLab** (`polychroms/particlelab`) — 3D quantum wavefunction, relativistic particle trap, Standard Model collider, and kinetic gas studio
 - **TesserCalc** (`polychroms/tessercalc`) — 2D, 3D, and 4D graphical calculator studio with SO(4) rotation, regular 4-polytopes, and implicit surfaces
 - **Textile Rust** (`polychroms/textile-rust`) — 3D XPBD cloth simulation studio with OpenGL 3.3 PBR rendering and Blender exports
+- **ChimSim** (`polychroms/ChimSim`) — 2D chemistry equation & experiment calculator with periodic table, stoichiometry, and optional local Qwen2.5 GGUF assistant
 
 ## Supported Platforms
 
 | OS | Architectures | Managed Apps |
 |---|---|---|
-| Linux | `x86_64`, `aarch64` | `liquid-rust`, `rusted-physics`, `lightlab`, `particlelab`, `tessercalc`, `textile-rust` (`x86_64` + `aarch64`), `rssim` (`x86_64`) |
-| Windows | `x86_64` | `liquid-rust`, `rssim`, `rusted-physics`, `lightlab`, `particlelab`, `tessercalc`, `textile-rust` |
+| Linux | `x86_64`, `aarch64` | `liquid-rust`, `rusted-physics`, `lightlab`, `particlelab`, `tessercalc`, `textile-rust`, `chimsim` (`x86_64` + `aarch64`), `rssim` (`x86_64`) |
+| Windows | `x86_64` | `liquid-rust`, `rssim`, `rusted-physics`, `lightlab`, `particlelab`, `tessercalc`, `textile-rust`, `chimsim` |
 | macOS | `arm64`, `x86_64` | `liquid-rust`, `rusted-physics`, `lightlab`, `particlelab`, `tessercalc`, `textile-rust` (`x86_64` / Rosetta) |
 
 ## Build & Run
@@ -30,5 +31,5 @@ cargo run --release -- --check
 
 ```bash
 ./packaging/build-appimage.sh
-# Output: dist/Physim_Launcher-0.7.6-x86_64.AppImage
+# Output: dist/Physim_Launcher-0.8.0-x86_64.AppImage
 ```

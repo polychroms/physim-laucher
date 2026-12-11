@@ -118,8 +118,9 @@ pub fn parse_appimage_version(file_name: &str, prefixes: &[&str]) -> Option<Stri
     for prefix in prefixes {
         if let Some(rest) = file_name.strip_prefix(prefix) {
             let ver = rest
-                .split("-x86_64")
+                .split("-linux")
                 .next()
+                .and_then(|s| s.split("-x86_64").next())
                 .and_then(|s| s.split("-aarch64").next())?;
             let clean = normalize_version(ver);
             if !clean.is_empty() {
@@ -174,6 +175,9 @@ fn probe_version(meta: &AppMeta, path: &Path, kind: InstallKind) -> String {
                     return ver;
                 }
             }
+        }
+        AppId::ChimSim => {
+            // ChimSim starts eframe immediately on launch without --version/--help flags.
         }
         AppId::LiquidRust
         | AppId::RustedPhysics
@@ -670,7 +674,8 @@ fn install_desktop_entries(
         | AppId::LightLab
         | AppId::ParticleLab
         | AppId::TesserCalc
-        | AppId::TextileRust => {
+        | AppId::TextileRust
+        | AppId::ChimSim => {
             let desktop = match meta.id {
                 AppId::Rssim => format!(
                     "[Desktop Entry]\nType=Application\nName=Rusted Space Simulation\nGenericName=Shock & Continuum Physics Simulator\nComment=Vulkan GPU Continuum Elasto-Plastic & Reactive Shock Physics Simulator\nExec={exec}\nIcon=rssim\nStartupWMClass=rssim\nCategories=Science;Physics;Simulation;\nTerminal=false\nX-Physim-Launcher-Managed=true\n"
@@ -689,6 +694,9 @@ fn install_desktop_entries(
                 ),
                 AppId::TextileRust => format!(
                     "[Desktop Entry]\nType=Application\nName=Textile Rust\nGenericName=3D Cloth Simulation Studio\nComment=Real-time 3D XPBD cloth simulation studio with OpenGL PBR rendering and Blender exports\nExec={exec}\nIcon=textile-rust\nTerminal=false\nStartupNotify=true\nStartupWMClass=textile-rust\nCategories=Science;Physics;\nKeywords=cloth;physics;xpbd;simulation;3d;blender;pbr;mesh;fabric;\nX-Physim-Launcher-Managed=true\n"
+                ),
+                AppId::ChimSim => format!(
+                    "[Desktop Entry]\nType=Application\nName=ChimSim\nGenericName=Chemistry Calculator\nComment=Pure-Rust 2D chemistry equation & experiment calculator with periodic table and stoichiometry\nExec={exec}\nIcon=chimsim\nTerminal=false\nStartupNotify=true\nStartupWMClass=ChimSim\nCategories=Education;Science;Chemistry;\nKeywords=chemistry;stoichiometry;periodic-table;equations;redox;\nX-Physim-Launcher-Managed=true\n"
                 ),
                 AppId::LiquidRust => unreachable!(),
             };
@@ -770,7 +778,8 @@ fn install_desktop_entries(
         | AppId::LightLab
         | AppId::ParticleLab
         | AppId::TesserCalc
-        | AppId::TextileRust => {
+        | AppId::TextileRust
+        | AppId::ChimSim => {
             let lnk = start_dir.join(format!("{}.lnk", meta.full_name));
             if create_windows_shortcut(&lnk, bin_path, "") {
                 managed.push(lnk);
@@ -1041,6 +1050,11 @@ mod tests {
         assert_eq!(
             parse_liquid_rust_version_output("textile-rust 0.1.0\n").as_deref(),
             Some("0.1.0")
+        );
+        assert_eq!(
+            parse_appimage_version("ChimSim-v0.3.0-linux-x86_64.AppImage", &["ChimSim-"])
+                .as_deref(),
+            Some("0.3.0")
         );
     }
 

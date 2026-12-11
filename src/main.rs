@@ -21,7 +21,7 @@ use std::sync::atomic::AtomicBool;
 fn print_help() {
     println!(
         "physim-launcher {}
-Desktop launcher and updater for PolyChroms physics & math studios (liquid-rust, rssim, rusted-physics, lightlab, particlelab, tessercalc, textile-rust)
+Desktop launcher and updater for PolyChroms physics, math & chemistry studios (liquid-rust, rssim, rusted-physics, lightlab, particlelab, tessercalc, textile-rust, chimsim)
 
 USAGE:
     physim-launcher                Launch graphical launcher UI

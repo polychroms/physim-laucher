@@ -76,10 +76,25 @@ pub fn candidate_asset_names(
         AppId::ParticleLab => Some("ParticleLab"),
         AppId::TesserCalc => Some("TesserCalc"),
         AppId::TextileRust => Some("Textile_Rust"),
+        AppId::ChimSim => Some("ChimSim"),
         AppId::LiquidRust => None,
     };
 
     match (id, os, arch) {
+        (AppId::ChimSim, "linux", "x86_64" | "aarch64") => {
+            let tar = format!("ChimSim-{}-linux-{}.tar.gz", tag, arch);
+            let appimage = format!("ChimSim-{}-linux-{}.AppImage", tag, arch);
+            if prefer_appimage {
+                vec![appimage, tar]
+            } else {
+                vec![tar, appimage]
+            }
+        }
+        (AppId::ChimSim, "windows", "x86_64" | "aarch64") => vec![
+            format!("ChimSim-{}-windows-x86_64.zip", tag),
+            "chimsim.exe".to_string(),
+        ],
+        (AppId::ChimSim, _, _) => Vec::new(),
         (AppId::Rssim, "linux", "x86_64") => {
             let tar = format!("rssim-{}-x86_64-linux.tar.gz", tag);
             let appimage = format!("Rusted_Space_Simulation-{}-x86_64.AppImage", ver);
@@ -550,6 +565,19 @@ deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef  rssim-v0.10.0-
             candidate_asset_names(AppId::TextileRust, "v0.1.0", "macos", "aarch64", false)[0],
             "textile-rust-macos-arm64.tar.gz"
         );
+        assert_eq!(
+            candidate_asset_names(AppId::ChimSim, "v0.3.0", "linux", "x86_64", false)[0],
+            "ChimSim-v0.3.0-linux-x86_64.tar.gz"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::ChimSim, "v0.3.0", "linux", "x86_64", true)[0],
+            "ChimSim-v0.3.0-linux-x86_64.AppImage"
+        );
+        assert_eq!(
+            candidate_asset_names(AppId::ChimSim, "v0.3.0", "windows", "x86_64", false)[0],
+            "ChimSim-v0.3.0-windows-x86_64.zip"
+        );
+        assert!(candidate_asset_names(AppId::ChimSim, "v0.3.0", "macos", "aarch64", false).is_empty());
         assert_eq!(
             launcher_candidate_assets("v0.4.0", "linux", "x86_64", true)[0],
             "Physim_Launcher-0.4.0-x86_64.AppImage"

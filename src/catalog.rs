@@ -10,10 +10,11 @@ pub enum AppId {
     ParticleLab,
     TesserCalc,
     TextileRust,
+    ChimSim,
 }
 
 impl AppId {
-    pub const ALL: [AppId; 7] = [
+    pub const ALL: [AppId; 8] = [
         AppId::LiquidRust,
         AppId::Rssim,
         AppId::RustedPhysics,
@@ -21,6 +22,7 @@ impl AppId {
         AppId::ParticleLab,
         AppId::TesserCalc,
         AppId::TextileRust,
+        AppId::ChimSim,
     ];
 
     pub fn slug(self) -> &'static str {
@@ -36,6 +38,7 @@ impl AppId {
             AppId::ParticleLab => &PARTICLELAB_META,
             AppId::TesserCalc => &TESSERCALC_META,
             AppId::TextileRust => &TEXTILE_RUST_META,
+            AppId::ChimSim => &CHIMSIM_META,
         }
     }
 }
@@ -225,6 +228,28 @@ static TEXTILE_RUST_META: AppMeta = AppMeta {
     github_url: "https://github.com/polychroms/textile-rust",
     icon_png: include_bytes!("../assets/textile-rust.png"),
     icon_svg: Some(include_bytes!("../assets/textile-rust.svg")),
+};
+
+static CHIMSIM_META: AppMeta = AppMeta {
+    id: AppId::ChimSim,
+    index_label: "08",
+    slug: "chimsim",
+    title_prefix: "Chim",
+    title_accent: "Sim",
+    full_name: "ChimSim",
+    accent_rgb: [59, 130, 246],
+    tagline: "2D chemistry equation & experiment calculator",
+    subtitle: "Equation balancer, periodic table & stoichiometry",
+    discipline: "COMPUTATIONAL CHEMISTRY",
+    engine_label: "Checked-Rational · 118 Elements · Qwen2.5",
+    description: "Pure-Rust 2D chemistry equation and experiment calculator with checked-rational formula balancing, Mix Reactants and Custom Equation workflows, Hess's law enthalpy/entropy calculations, interactive 118-element Periodic Table, 1,220 substances, and optional in-process Qwen2.5-0.5B GGUF assistant.",
+    bin_name: "chimsim",
+    win_exe_name: "chimsim.exe",
+    appimage_prefixes: &["ChimSim-"],
+    github_repo: "polychroms/ChimSim",
+    github_url: "https://github.com/polychroms/ChimSim",
+    icon_png: include_bytes!("../assets/chimsim.png"),
+    icon_svg: None,
 };
 
 pub fn normalize_version(tag: &str) -> String {
