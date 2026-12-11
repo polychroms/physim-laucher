@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="ChimSim logo">
+  <defs>
+    <linearGradient id="bg" x1="20" y1="16" x2="236" y2="244" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1a2432" />
+      <stop offset="100%" stop-color="#0d1218" />
+    </linearGradient>
+    <linearGradient id="rim" x1="24" y1="16" x2="232" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3c526b" />
+      <stop offset="55%" stop-color="#263445" />
+      <stop offset="100%" stop-color="#1e3a38" />
+    </linearGradient>
+    <radialGradient id="glow" cx="128" cy="144" r="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b9eff" stop-opacity="0.22" />
+      <stop offset="55%" stop-color="#36b2c9" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#0d1218" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="hex" x1="38" y1="54" x2="218" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b9eff" />
+      <stop offset="52%" stop-color="#36b2c9" />
+      <stop offset="100%" stop-color="#3fb96b" />
+    </linearGradient>
+    <linearGradient id="liquid" x1="78" y1="130" x2="178" y2="174" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b9eff" />
+      <stop offset="52%" stop-color="#30b8c9" />
+      <stop offset="100%" stop-color="#3fb96b" />
+    </linearGradient>
+    <clipPath id="flask-inner">
+      <path d="M 118.7 54 L 118.7 100 L 86.4 159.1 Q 81.4 167.8 91.4 167.8 L 164.6 167.8 Q 174.6 167.8 169.6 159.1 L 137.3 100 L 137.3 54 Z" />
+    </clipPath>
+  </defs>
+
+  <!-- Rounded app tile -->
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#bg)" stroke="url(#rim)" stroke-width="2.5" />
+  <rect x="10" y="10" width="236" height="236" rx="52" fill="url(#glow)" />
+
+  <!-- Subtle corner measurement marks matching 2D scientific UI -->
+  <path d="M 38 56 L 38 42 L 52 42 M 218 56 L 218 42 L 204 42 M 38 200 L 38 214 L 52 214 M 218 200 L 218 214 L 204 214"
+        fill="none" stroke="#3b9eff" stroke-opacity="0.18" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Open flat-top molecular hexagon (sides parallel to flask cone at 30 deg) -->
+  <path d="M 88 51 L 81 51 L 34 132.4 L 81 213.8 L 175 213.8 L 222 132.4 L 175 51 L 168 51"
+        fill="none" stroke="url(#hex)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Aromatic inner double-bond accents -->
+  <line x1="53" y1="138" x2="86" y2="195" stroke="#36b2c9" stroke-opacity="0.48" stroke-width="4" stroke-linecap="round" />
+  <line x1="203" y1="138" x2="170" y2="195" stroke="#3fb96b" stroke-opacity="0.48" stroke-width="4" stroke-linecap="round" />
+
+  <!-- Covalent vertex nodes -->
+  <circle cx="34" cy="132.4" r="6.5" fill="#0f151d" stroke="#3b9eff" stroke-width="4.5" />
+  <circle cx="222" cy="132.4" r="6.5" fill="#0f151d" stroke="#36b2c9" stroke-width="4.5" />
+  <circle cx="81" cy="213.8" r="6.5" fill="#0f151d" stroke="#36b2c9" stroke-width="4.5" />
+  <circle cx="175" cy="213.8" r="6.5" fill="#0f151d" stroke="#3fb96b" stroke-width="4.5" />
+
+  <!-- Reagent fill inside Erlenmeyer flask -->
+  <g clip-path="url(#flask-inner)">
+    <path d="M 74 133 Q 102 124 128 133 T 182 133 L 182 174 L 74 174 Z" fill="url(#liquid)" />
+    <path d="M 74 133 Q 102 124 128 133 T 182 133 L 182 140 Q 154 149 128 140 T 74 140 Z" fill="#9ce6ff" fill-opacity="0.34" />
+    <circle cx="114" cy="153" r="5.2" fill="#eaf4ff" fill-opacity="0.72" />
+    <circle cx="137" cy="147" r="3.6" fill="#eaf4ff" fill-opacity="0.62" />
+    <circle cx="127" cy="159" r="2.6" fill="#eaf4ff" fill-opacity="0.52" />
+  </g>
+
+  <!-- Rising reaction bubbles -->
+  <circle cx="123" cy="117" r="4.2" fill="#5fd1f6" />
+  <circle cx="133" cy="100" r="3" fill="#3fb96b" />
+
+  <!-- Erlenmeyer flask outline (exact 30 deg flare parallel to hexagon) -->
+  <path d="M 114.5 45 L 114.5 98 Q 114.5 102 112.5 105.5 L 82.1 158.1 Q 74.1 172 90.1 172 L 165.9 172 Q 181.9 172 173.9 158.1 L 143.5 105.5 Q 141.5 102 141.5 98 L 141.5 45"
+        fill="none" stroke="#edf4fc" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" />
+  <line x1="106" y1="44" x2="150" y2="44" stroke="#edf4fc" stroke-width="9" stroke-linecap="round" />
+
+  <!-- Equilibrium reaction symbol (reversible arrow) -->
+  <path d="M 103 189 L 153 189 L 145 182.5" fill="none" stroke="#58b8ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 153 196.5 L 103 196.5 L 111 203" fill="none" stroke="#3fb96b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

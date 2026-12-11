@@ -249,7 +249,7 @@ static CHIMSIM_META: AppMeta = AppMeta {
     github_repo: "polychroms/ChimSim",
     github_url: "https://github.com/polychroms/ChimSim",
     icon_png: include_bytes!("../assets/chimsim.png"),
-    icon_svg: None,
+    icon_svg: Some(include_bytes!("../assets/chimsim.svg")),
 };
 
 pub fn normalize_version(tag: &str) -> String {
