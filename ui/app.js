@@ -96,6 +96,11 @@ function statusMeta(status) {
   }
 }
 
+function runningBadgeHtml(app) {
+  if (!app.running) return "";
+  return `<span class="meta-pill tone-ok"><span class="status-dot is-running" aria-hidden="true"></span>Running</span>`;
+}
+
 function statusBadgeHtml(status) {
   if (status === "up_to_date") return "";
   const m = statusMeta(status);
@@ -317,6 +322,7 @@ function renderGrid(apps) {
             </div>
           </div>
           <div class="chip-row">
+            ${runningBadgeHtml(app)}
             ${statusBadgeHtml(app.status)}
             <span class="meta-pill mono">${esc(app.versionSummary)}</span>
           </div>
@@ -369,7 +375,7 @@ function renderTable(apps) {
             </div>
           </td>
           <td class="mono" style="font-size:11px;color:var(--secondary)">${esc(app.engineLabel)}</td>
-          <td>${statusBadgeHtml(app.status)}</td>
+          <td><div class="chip-row" style="margin:0">${runningBadgeHtml(app)}${statusBadgeHtml(app.status)}</div></td>
           <td class="mono" style="font-size:11.5px">${app.installed ? esc(`v${app.installed.version}`) : "—"}</td>
           <td class="mono" style="font-size:11.5px;color:${app.hasUpdate ? "var(--warn)" : "var(--text)"}">${app.release ? esc(`v${app.release.version}`) : "—"}</td>
           <td style="color:var(--muted);font-size:11.5px">${esc(app.release?.formattedDate || "—")}</td>
@@ -444,7 +450,7 @@ function renderModal() {
     el.modalDialog.style.setProperty("--accent", rgb);
 
     const rows = [
-      ["Status", statusBadgeHtml(app.status)],
+      ["Status", `${runningBadgeHtml(app)}${statusBadgeHtml(app.status)}`],
       ["Installed", app.installed ? `<span class="mono">v${esc(app.installed.version)} (${esc(app.installed.kind)})</span>` : "Not installed"],
       app.installed ? ["Location", `<span class="mono">${esc(app.installed.displayPath)}</span>`] : null,
       app.installed ? ["Integrity", app.installed.sha256Verified ? "SHA-256 verified" : "Detected locally"] : null,

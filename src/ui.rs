@@ -2,7 +2,7 @@ use crate::catalog::{
     compare_versions, format_bytes, format_release_date, format_relative_age, AppId, AppMeta,
 };
 use crate::installer::{
-    apply_launcher_update, detect_app, install_release, is_running_appimage, launch_app,
+    apply_launcher_update, detect_app, install_release, is_running_appimage, launch_app_with_exit,
     open_url_or_folder, resolve_self_target, restart_self, self_update_writable, uninstall_app,
     DetectedInstall,
 };
@@ -80,6 +80,7 @@ struct AppRuntime {
     release: Option<ReleaseInfo>,
     phase: AppPhase,
     cancel: Option<Arc<AtomicBool>>,
+    running_count: usize,
 }
 
 impl AppRuntime {
@@ -138,6 +139,7 @@ impl Core {
                     release: None,
                     phase: AppPhase::Idle,
                     cancel: None,
+                    running_count: 0,
                 },
             );
         }
@@ -347,6 +349,7 @@ struct AppDto {
     engine_label: &'static str,
     description: &'static str,
     status: AppStatus,
+    running: bool,
     has_update: bool,
     version_summary: String,
     installed: Option<InstalledDto>,
@@ -461,6 +464,7 @@ fn app_to_dto(app: &AppRuntime) -> AppDto {
         engine_label: app.meta.engine_label,
         description: app.meta.description,
         status: app.status(),
+        running: app.running_count > 0,
         has_update: app.has_update(),
         version_summary: format_version_summary(
             app.installed.as_ref(),
@@ -936,6 +940,23 @@ fn cancel_app(shared: State<'_, SharedCore>, slug: String) -> Result<(), String>
     Ok(())
 }
 
+fn finish_app_run(core: &mut Core, id: AppId, expected_banner: &str) {
+    let still_running = if let Some(entry) = core.apps.get_mut(&id) {
+        entry.running_count = entry.running_count.saturating_sub(1);
+        entry.running_count > 0
+    } else {
+        false
+    };
+    if !still_running
+        && core
+            .banner
+            .as_ref()
+            .is_some_and(|b| !b.is_error && b.message == expected_banner)
+    {
+        core.banner = None;
+    }
+}
+
 #[tauri::command]
 fn launch_app_cmd(
     app: AppHandle,
@@ -944,23 +965,44 @@ fn launch_app_cmd(
 ) -> Result<(), String> {
     let id = parse_app_id(&slug)?;
     let (name, path) = {
-        let core = shared.0.lock().unwrap_or_else(|e| e.into_inner());
-        let entry = core.apps.get(&id).ok_or("Simulator not loaded")?;
-        let inst = entry.installed.as_ref().ok_or("Simulator not installed")?;
-        (entry.meta.full_name, inst.path.clone())
+        let mut core = shared.0.lock().unwrap_or_else(|e| e.into_inner());
+        let (name, path) = {
+            let entry = core.apps.get(&id).ok_or("Simulator not loaded")?;
+            let inst = entry.installed.as_ref().ok_or("Simulator not installed")?;
+            (entry.meta.full_name, inst.path.clone())
+        };
+        if let Some(entry) = core.apps.get_mut(&id) {
+            entry.running_count += 1;
+        }
+        (name, path)
     };
-    let banner = match launch_app(&path, &[]) {
-        Ok(()) => BannerDto {
-            message: format!("Launched {}", name),
-            is_error: false,
-        },
-        Err(e) => BannerDto {
-            message: e,
-            is_error: true,
-        },
-    };
+    let expected_banner = format!("Launched {}", name);
+    let banner_for_exit = expected_banner.clone();
+    let core_bg = Arc::clone(&shared.0);
+    let handle_bg = app.clone();
+    let launched = launch_app_with_exit(&path, &[], move || {
+        let mut core = core_bg.lock().unwrap_or_else(|e| e.into_inner());
+        finish_app_run(&mut core, id, &banner_for_exit);
+        emit_snapshot(&handle_bg, &core);
+    });
     let mut core = shared.0.lock().unwrap_or_else(|e| e.into_inner());
-    core.banner = Some(banner);
+    match launched {
+        Ok(()) => {
+            if core.apps.get(&id).is_some_and(|a| a.running_count > 0) {
+                core.banner = Some(BannerDto {
+                    message: expected_banner,
+                    is_error: false,
+                });
+            }
+        }
+        Err(e) => {
+            finish_app_run(&mut core, id, &expected_banner);
+            core.banner = Some(BannerDto {
+                message: e,
+                is_error: true,
+            });
+        }
+    }
     emit_snapshot(&app, &core);
     Ok(())
 }
@@ -1372,5 +1414,55 @@ mod tests {
         assert!(validate_https_url("http://example.com").is_err());
         assert!(validate_https_url("file:///etc/passwd").is_err());
         assert!(validate_https_url("https://example.com & calc").is_err());
+    }
+
+    #[test]
+    fn finish_app_run_clears_matching_launch_banner_when_last_instance_exits() {
+        let mut apps = HashMap::new();
+        apps.insert(
+            AppId::ChimSim,
+            AppRuntime {
+                meta: AppId::ChimSim.meta(),
+                installed: None,
+                release: None,
+                phase: AppPhase::Idle,
+                cancel: None,
+                running_count: 2,
+            },
+        );
+        let mut core = Core {
+            state: LauncherState::default(),
+            apps,
+            banner: Some(BannerDto {
+                message: "Launched ChimSim".to_string(),
+                is_error: false,
+            }),
+            initial_check_triggered: false,
+            self_update: SelfUpdatePhase::Idle,
+            self_cancel: None,
+            self_restart_after: false,
+            self_banner_dismissed: false,
+        };
+
+        finish_app_run(&mut core, AppId::ChimSim, "Launched ChimSim");
+        assert_eq!(core.apps[&AppId::ChimSim].running_count, 1);
+        assert!(core.banner.is_some());
+
+        finish_app_run(&mut core, AppId::ChimSim, "Launched ChimSim");
+        assert_eq!(core.apps[&AppId::ChimSim].running_count, 0);
+        assert!(core.banner.is_none());
+
+        // Never wipe unrelated banners (updates or errors).
+        core.apps.get_mut(&AppId::ChimSim).unwrap().running_count = 1;
+        core.banner = Some(BannerDto {
+            message: "LightLab is ready".to_string(),
+            is_error: false,
+        });
+        finish_app_run(&mut core, AppId::ChimSim, "Launched ChimSim");
+        assert_eq!(core.apps[&AppId::ChimSim].running_count, 0);
+        assert_eq!(
+            core.banner.as_ref().map(|b| b.message.as_str()),
+            Some("LightLab is ready")
+        );
     }
 }

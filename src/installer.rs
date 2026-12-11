@@ -43,14 +43,23 @@ fn is_executable_file(path: &Path) -> bool {
     }
 }
 
-/// Spawns `cmd` and reaps the child in a background thread so closed apps never remain `<defunct>` zombies.
-fn spawn_reaped(mut cmd: Command) -> std::io::Result<u32> {
+/// Spawns `cmd`, reaps the child in a background thread, and invokes `on_exit` once it terminates.
+fn spawn_reaped_with_exit<F>(mut cmd: Command, on_exit: F) -> std::io::Result<u32>
+where
+    F: FnOnce() + Send + 'static,
+{
     let mut child = cmd.spawn()?;
     let pid = child.id();
     std::thread::spawn(move || {
         let _ = child.wait();
+        on_exit();
     });
     Ok(pid)
+}
+
+/// Spawns `cmd` and reaps the child in a background thread so closed apps never remain `<defunct>` zombies.
+fn spawn_reaped(cmd: Command) -> std::io::Result<u32> {
+    spawn_reaped_with_exit(cmd, || {})
 }
 
 fn file_mtime_and_size(path: &Path) -> (u64, u64) {
@@ -869,7 +878,14 @@ pub fn install_release(
     })
 }
 
-pub fn launch_app(path: &Path, extra_args: &[&str]) -> Result<(), String> {
+pub fn launch_app_with_exit<F>(
+    path: &Path,
+    extra_args: &[&str],
+    on_exit: F,
+) -> Result<(), String>
+where
+    F: FnOnce() + Send + 'static,
+{
     if !is_executable_file(path) {
         return Err(format!("Executable not found at '{}'", path.display()));
     }
@@ -886,9 +902,13 @@ pub fn launch_app(path: &Path, extra_args: &[&str]) -> Result<(), String> {
         .env_remove("OWD")
         .env_remove("LD_LIBRARY_PATH");
 
-    spawn_reaped(cmd)
+    spawn_reaped_with_exit(cmd, on_exit)
         .map(|_| ())
         .map_err(|e| format!("Failed to launch '{}': {}", path.display(), e))
+}
+
+pub fn launch_app(path: &Path, extra_args: &[&str]) -> Result<(), String> {
+    launch_app_with_exit(path, extra_args, || {})
 }
 
 pub fn uninstall_app(
@@ -1115,17 +1135,29 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn spawn_reaped_leaves_no_zombie_process() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::sync::Arc;
+
         let mut cmd = Command::new("/bin/sh");
         cmd.args(["-c", "exit 0"]);
-        let pid = spawn_reaped(cmd).expect("spawn /bin/sh");
+        let exited = Arc::new(AtomicBool::new(false));
+        let exited_bg = Arc::clone(&exited);
+        let pid = spawn_reaped_with_exit(cmd, move || {
+            exited_bg.store(true, Ordering::Release);
+        })
+        .expect("spawn /bin/sh");
         let proc_stat = format!("/proc/{pid}/stat");
         let deadline = Instant::now() + Duration::from_secs(2);
         while Instant::now() < deadline {
-            if fs::read_to_string(&proc_stat).is_err() {
+            if fs::read_to_string(&proc_stat).is_err() && exited.load(Ordering::Acquire) {
                 return;
             }
             std::thread::sleep(Duration::from_millis(10));
         }
-        panic!("child {pid} remained as zombie: {:?}", fs::read_to_string(&proc_stat));
+        panic!(
+            "child {pid} did not reap and invoke exit callback cleanly: stat={:?} exited={}",
+            fs::read_to_string(&proc_stat),
+            exited.load(Ordering::Acquire)
+        );
     }
 }
