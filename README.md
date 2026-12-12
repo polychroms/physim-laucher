@@ -1,6 +1,6 @@
 # Physim Launcher
 
-Cross-platform desktop launcher and updater built with Rust and Tauri 2 for the PolyChroms physics simulators:
+Cross-platform desktop launcher and updater built with Rust and egui for the PolyChroms physics simulators:
 
 - **Liquid Rust** (`polychroms/liquid-rust`) — 2D/3D GPU SPH fluid simulator
 - **Rusted Space Simulation (`rssim`)** (`polychroms/rusted-space-simulation`) — 2D/3D Vulkan continuum shock, penetration, and planetary collision simulator
