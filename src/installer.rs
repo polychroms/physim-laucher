@@ -39,7 +39,7 @@ pub fn detect_chimsim_variant_from_name(name: &str) -> Option<ChimSimVariant> {
     }
 }
 
-fn is_executable_file(path: &Path) -> bool {
+pub fn is_executable_file(path: &Path) -> bool {
     let Ok(meta) = fs::metadata(path) else {
         return false;
     };

@@ -45,7 +45,10 @@ impl AppId {
 
 pub struct AppMeta {
     pub id: AppId,
+    pub index_label: &'static str,
     pub slug: &'static str,
+    pub title_prefix: &'static str,
+    pub title_accent: &'static str,
     pub full_name: &'static str,
     pub accent_rgb: [u8; 3],
     pub tagline: &'static str,
@@ -75,7 +78,10 @@ impl AppMeta {
 
 static LIQUID_RUST_META: AppMeta = AppMeta {
     id: AppId::LiquidRust,
+    index_label: "01",
     slug: "liquid-rust",
+    title_prefix: "Liquid ",
+    title_accent: "Rust",
     full_name: "Liquid Rust",
     accent_rgb: [56, 189, 248],
     tagline: "2D/3D GPU SPH fluid simulator",
@@ -94,7 +100,10 @@ static LIQUID_RUST_META: AppMeta = AppMeta {
 
 static RSSIM_META: AppMeta = AppMeta {
     id: AppId::Rssim,
+    index_label: "02",
     slug: "rssim",
+    title_prefix: "Rusted Space ",
+    title_accent: "Simulation",
     full_name: "Rusted Space Simulation",
     accent_rgb: [249, 115, 22],
     tagline: "2D/3D continuum shock & space hydrocode",
@@ -113,7 +122,10 @@ static RSSIM_META: AppMeta = AppMeta {
 
 static RUSTED_PHYSICS_META: AppMeta = AppMeta {
     id: AppId::RustedPhysics,
+    index_label: "03",
     slug: "rusted-physics",
+    title_prefix: "Rusted ",
+    title_accent: "Physics",
     full_name: "Rusted Physics",
     accent_rgb: [52, 211, 153],
     tagline: "2D mechanics & free-body diagram studio",
@@ -132,7 +144,10 @@ static RUSTED_PHYSICS_META: AppMeta = AppMeta {
 
 static LIGHTLAB_META: AppMeta = AppMeta {
     id: AppId::LightLab,
+    index_label: "04",
     slug: "lightlab",
+    title_prefix: "Light",
+    title_accent: "Lab",
     full_name: "LightLab",
     accent_rgb: [167, 139, 250],
     tagline: "2D/3D scientific ray-optics & polarization studio",
@@ -151,7 +166,10 @@ static LIGHTLAB_META: AppMeta = AppMeta {
 
 static PARTICLELAB_META: AppMeta = AppMeta {
     id: AppId::ParticleLab,
+    index_label: "05",
     slug: "particlelab",
+    title_prefix: "Particle",
+    title_accent: "Lab",
     full_name: "ParticleLab",
     accent_rgb: [244, 114, 182],
     tagline: "3D quantum, trap, collider & kinetic gas studio",
@@ -170,7 +188,10 @@ static PARTICLELAB_META: AppMeta = AppMeta {
 
 static TESSERCALC_META: AppMeta = AppMeta {
     id: AppId::TesserCalc,
+    index_label: "06",
     slug: "tessercalc",
+    title_prefix: "Tesser",
+    title_accent: "Calc",
     full_name: "TesserCalc",
     accent_rgb: [129, 140, 248],
     tagline: "2D, 3D & 4D graphical calculator studio",
@@ -189,7 +210,10 @@ static TESSERCALC_META: AppMeta = AppMeta {
 
 static TEXTILE_RUST_META: AppMeta = AppMeta {
     id: AppId::TextileRust,
+    index_label: "07",
     slug: "textile-rust",
+    title_prefix: "Textile ",
+    title_accent: "Rust",
     full_name: "Textile Rust",
     accent_rgb: [20, 184, 166],
     tagline: "3D XPBD cloth simulation studio",
@@ -208,7 +232,10 @@ static TEXTILE_RUST_META: AppMeta = AppMeta {
 
 static CHIMSIM_META: AppMeta = AppMeta {
     id: AppId::ChimSim,
+    index_label: "08",
     slug: "chimsim",
+    title_prefix: "Chim",
+    title_accent: "Sim",
     full_name: "ChimSim",
     accent_rgb: [59, 130, 246],
     tagline: "2D chemistry equation & experiment calculator",

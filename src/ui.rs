@@ -2,9 +2,9 @@ use crate::catalog::{
     compare_versions, format_bytes, format_release_date, format_relative_age, AppId, AppMeta,
 };
 use crate::installer::{
-    apply_launcher_update, detect_app, install_release, is_running_appimage, launch_app_with_exit,
-    open_url_or_folder, resolve_self_target, restart_self, self_update_writable, uninstall_app,
-    DetectedInstall,
+    apply_launcher_update, detect_app, install_release, is_executable_file, is_running_appimage,
+    launch_app_with_exit, open_url_or_folder, resolve_self_target, restart_self,
+    self_update_writable, uninstall_app, DetectedInstall,
 };
 use crate::release::{
     download_and_verify, fetch_launcher_release, fetch_latest_release_with_variant, ReleaseInfo,
@@ -33,7 +33,7 @@ const PROGRESS_THROTTLE: Duration = Duration::from_millis(65);
 const FONT_MEDIUM: &str = "medium";
 const FONT_SEMIBOLD: &str = "semibold";
 const MAX_CONTENT_WIDTH: f32 = 1380.0;
-const CARD_HEIGHT: f32 = 184.0;
+const CARD_HEIGHT: f32 = 202.0;
 const CARD_GAP: f32 = 12.0;
 
 #[derive(Clone, Debug)]
@@ -210,9 +210,9 @@ enum ResolvedTheme {
 impl ResolvedTheme {
     fn label(self) -> &'static str {
         match self {
-            Self::Obsidian => "Obsidian",
-            Self::Blueprint => "Blueprint",
-            Self::Paper => "Paper",
+            Self::Obsidian => "OBSIDIAN",
+            Self::Blueprint => "BLUEPRINT",
+            Self::Paper => "PAPER",
         }
     }
 
@@ -243,6 +243,8 @@ struct Palette {
     border_subtle: Color32,
     border: Color32,
     border_strong: Color32,
+    grid_minor: Color32,
+    grid_major: Color32,
     text_primary: Color32,
     text_secondary: Color32,
     text_muted: Color32,
@@ -253,6 +255,7 @@ struct Palette {
     warn: Color32,
     warn_hover: Color32,
     warn_fg: Color32,
+    info: Color32,
     busy: Color32,
     err: Color32,
     scrim: Color32,
@@ -263,84 +266,93 @@ impl Palette {
         match theme {
             ResolvedTheme::Obsidian => Self {
                 theme,
-                bg_canvas: Color32::from_rgb(17, 19, 23),
-                bg_bar: Color32::from_rgb(22, 25, 31),
-                bg_surface: Color32::from_rgb(26, 30, 38),
-                bg_surface_hover: Color32::from_rgb(31, 36, 46),
-                bg_inset: Color32::from_rgb(19, 22, 27),
-                bg_control: Color32::from_rgb(35, 40, 50),
-                bg_control_hover: Color32::from_rgb(44, 51, 63),
-                bg_control_active: Color32::from_rgb(53, 61, 76),
-                border_subtle: Color32::from_rgb(35, 40, 50),
-                border: Color32::from_rgb(45, 52, 65),
-                border_strong: Color32::from_rgb(63, 73, 91),
-                text_primary: Color32::from_rgb(236, 239, 244),
-                text_secondary: Color32::from_rgb(160, 169, 184),
-                text_muted: Color32::from_rgb(112, 122, 140),
-                primary: Color32::from_rgb(59, 130, 246),
-                primary_hover: Color32::from_rgb(37, 99, 235),
-                primary_fg: Color32::WHITE,
-                ok: Color32::from_rgb(34, 197, 94),
-                warn: Color32::from_rgb(245, 158, 11),
-                warn_hover: Color32::from_rgb(217, 119, 6),
-                warn_fg: Color32::from_rgb(17, 19, 23),
-                busy: Color32::from_rgb(96, 165, 250),
-                err: Color32::from_rgb(239, 68, 68),
+                bg_canvas: Color32::from_rgb(9, 12, 18),
+                bg_bar: Color32::from_rgb(13, 17, 26),
+                bg_surface: Color32::from_rgb(18, 24, 36),
+                bg_surface_hover: Color32::from_rgb(23, 31, 46),
+                bg_inset: Color32::from_rgb(12, 16, 25),
+                bg_control: Color32::from_rgb(24, 32, 47),
+                bg_control_hover: Color32::from_rgb(33, 44, 65),
+                bg_control_active: Color32::from_rgb(42, 56, 82),
+                border_subtle: Color32::from_rgb(30, 39, 56),
+                border: Color32::from_rgb(38, 49, 70),
+                border_strong: Color32::from_rgb(56, 74, 106),
+                grid_minor: Color32::from_rgba_unmultiplied(56, 189, 248, 10),
+                grid_major: Color32::from_rgba_unmultiplied(56, 189, 248, 22),
+                text_primary: Color32::from_rgb(232, 240, 250),
+                text_secondary: Color32::from_rgb(168, 184, 208),
+                text_muted: Color32::from_rgb(112, 130, 158),
+                primary: Color32::from_rgb(56, 189, 248),
+                primary_hover: Color32::from_rgb(14, 165, 233),
+                primary_fg: Color32::from_rgb(7, 13, 22),
+                ok: Color32::from_rgb(52, 211, 153),
+                warn: Color32::from_rgb(251, 191, 36),
+                warn_hover: Color32::from_rgb(245, 158, 11),
+                warn_fg: Color32::from_rgb(14, 18, 24),
+                info: Color32::from_rgb(56, 189, 248),
+                busy: Color32::from_rgb(167, 139, 250),
+                err: Color32::from_rgb(248, 113, 113),
                 scrim: Color32::from_black_alpha(150),
             },
             ResolvedTheme::Blueprint => Self {
                 theme,
-                bg_canvas: Color32::from_rgb(13, 20, 31),
-                bg_bar: Color32::from_rgb(17, 26, 41),
-                bg_surface: Color32::from_rgb(21, 32, 49),
-                bg_surface_hover: Color32::from_rgb(26, 39, 60),
-                bg_inset: Color32::from_rgb(14, 22, 35),
-                bg_control: Color32::from_rgb(29, 44, 68),
-                bg_control_hover: Color32::from_rgb(37, 56, 86),
-                bg_control_active: Color32::from_rgb(46, 68, 102),
-                border_subtle: Color32::from_rgb(28, 42, 65),
-                border: Color32::from_rgb(38, 57, 86),
-                border_strong: Color32::from_rgb(58, 86, 126),
-                text_primary: Color32::from_rgb(232, 240, 250),
-                text_secondary: Color32::from_rgb(157, 180, 206),
-                text_muted: Color32::from_rgb(107, 133, 166),
+                bg_canvas: Color32::from_rgb(7, 19, 38),
+                bg_bar: Color32::from_rgb(10, 24, 46),
+                bg_surface: Color32::from_rgb(14, 33, 61),
+                bg_surface_hover: Color32::from_rgb(18, 41, 74),
+                bg_inset: Color32::from_rgb(9, 22, 42),
+                bg_control: Color32::from_rgb(20, 44, 79),
+                bg_control_hover: Color32::from_rgb(29, 60, 104),
+                bg_control_active: Color32::from_rgb(38, 76, 128),
+                border_subtle: Color32::from_rgb(28, 54, 92),
+                border: Color32::from_rgb(38, 72, 118),
+                border_strong: Color32::from_rgb(64, 116, 178),
+                grid_minor: Color32::from_rgba_unmultiplied(125, 211, 252, 16),
+                grid_major: Color32::from_rgba_unmultiplied(125, 211, 252, 34),
+                text_primary: Color32::from_rgb(224, 242, 254),
+                text_secondary: Color32::from_rgb(165, 204, 240),
+                text_muted: Color32::from_rgb(114, 156, 204),
                 primary: Color32::from_rgb(56, 189, 248),
                 primary_hover: Color32::from_rgb(14, 165, 233),
-                primary_fg: Color32::from_rgb(7, 19, 34),
+                primary_fg: Color32::from_rgb(6, 18, 34),
                 ok: Color32::from_rgb(52, 211, 153),
                 warn: Color32::from_rgb(251, 191, 36),
                 warn_hover: Color32::from_rgb(245, 158, 11),
-                warn_fg: Color32::from_rgb(13, 20, 31),
-                busy: Color32::from_rgb(125, 211, 252),
-                err: Color32::from_rgb(248, 113, 113),
+                warn_fg: Color32::from_rgb(14, 18, 24),
+                info: Color32::from_rgb(125, 211, 252),
+                busy: Color32::from_rgb(192, 132, 252),
+                err: Color32::from_rgb(251, 113, 133),
                 scrim: Color32::from_black_alpha(155),
             },
             ResolvedTheme::Paper => Self {
                 theme,
-                bg_canvas: Color32::from_rgb(244, 245, 247),
-                bg_bar: Color32::from_rgb(255, 255, 255),
+                bg_canvas: Color32::from_rgb(243, 246, 251),
+                bg_bar: Color32::from_rgb(235, 240, 248),
                 bg_surface: Color32::from_rgb(255, 255, 255),
-                bg_surface_hover: Color32::from_rgb(249, 250, 252),
-                bg_inset: Color32::from_rgb(236, 239, 244),
-                bg_control: Color32::from_rgb(241, 243, 247),
-                bg_control_hover: Color32::from_rgb(229, 233, 240),
-                bg_control_active: Color32::from_rgb(216, 222, 232),
-                border_subtle: Color32::from_rgb(229, 232, 238),
-                border: Color32::from_rgb(213, 219, 229),
-                border_strong: Color32::from_rgb(179, 189, 204),
-                text_primary: Color32::from_rgb(17, 24, 39),
-                text_secondary: Color32::from_rgb(75, 85, 99),
-                text_muted: Color32::from_rgb(107, 114, 128),
-                primary: Color32::from_rgb(37, 99, 235),
-                primary_hover: Color32::from_rgb(29, 78, 216),
-                primary_fg: Color32::WHITE,
-                ok: Color32::from_rgb(22, 163, 74),
+                bg_surface_hover: Color32::from_rgb(248, 251, 255),
+                bg_inset: Color32::from_rgb(238, 242, 249),
+                bg_control: Color32::from_rgb(236, 241, 249),
+                bg_control_hover: Color32::from_rgb(222, 234, 252),
+                bg_control_active: Color32::from_rgb(206, 224, 250),
+                border_subtle: Color32::from_rgb(222, 230, 242),
+                border: Color32::from_rgb(206, 216, 230),
+                border_strong: Color32::from_rgb(148, 173, 206),
+                grid_minor: Color32::from_rgba_unmultiplied(37, 99, 235, 11),
+                grid_major: Color32::from_rgba_unmultiplied(37, 99, 235, 22),
+                text_primary: Color32::from_rgb(20, 29, 44),
+                text_secondary: Color32::from_rgb(66, 82, 108),
+                text_muted: Color32::from_rgb(98, 114, 138),
+                primary: Color32::from_rgb(2, 132, 199),
+                primary_hover: Color32::from_rgb(3, 105, 161),
+                primary_fg: Color32::from_rgb(255, 255, 255),
+                ok: Color32::from_rgb(5, 150, 105),
                 warn: Color32::from_rgb(217, 119, 6),
                 warn_hover: Color32::from_rgb(180, 83, 9),
-                warn_fg: Color32::WHITE,
-                busy: Color32::from_rgb(37, 99, 235),
+                warn_fg: Color32::from_rgb(255, 255, 255),
+                info: Color32::from_rgb(2, 132, 199),
+                busy: Color32::from_rgb(124, 58, 237),
                 err: Color32::from_rgb(220, 38, 38),
-                scrim: Color32::from_black_alpha(90),
+                scrim: Color32::from_black_alpha(95),
             },
         }
     }
@@ -356,6 +368,16 @@ impl Palette {
         let lerp = |a: u8, b: u8| ((a as f32) * (1.0 - t) + (b as f32) * t).round() as u8;
         Color32::from_rgb(lerp(br, or), lerp(bg, og), lerp(bb, ob))
     }
+
+    fn app_accent(&self, rgb: [u8; 3]) -> Color32 {
+        let raw = Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
+        if self.theme.is_dark() {
+            raw
+        } else {
+            // Slightly deepen bright pastels so text & borders stay crisp on Paper theme.
+            self.blend(raw, Color32::from_rgb(15, 23, 42), 0.18)
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -363,6 +385,7 @@ enum BtnTone {
     Primary,
     Secondary,
     Warn,
+    Accent(Color32),
     DangerSubtle,
     Ghost,
 }
@@ -404,7 +427,6 @@ pub struct LauncherApp {
     self_cancel: Option<Arc<AtomicBool>>,
     self_restart_after: bool,
     self_banner_dismissed: bool,
-    brand_icon: Option<TextureHandle>,
     last_applied_theme: Option<ResolvedTheme>,
 }
 
@@ -433,11 +455,6 @@ impl LauncherApp {
         }
         let _ = save_state(&state);
         let install_dir_input = state.settings.install_dir.to_string_lossy().into_owned();
-        let brand_icon = load_png_texture(
-            ctx,
-            "physim-launcher-brand",
-            include_bytes!("../assets/physim-launcher.png"),
-        );
         let (tx, rx) = mpsc::channel();
 
         Self {
@@ -455,7 +472,6 @@ impl LauncherApp {
             self_cancel: None,
             self_restart_after: false,
             self_banner_dismissed: false,
-            brand_icon,
             last_applied_theme: None,
         }
     }
@@ -493,6 +509,12 @@ impl LauncherApp {
             }
         }
         self.persist();
+    }
+
+    fn refresh_app_install_if_stale(&mut self, id: AppId) {
+        if refresh_install_if_stale(&mut self.apps, &mut self.state, id) {
+            self.persist();
+        }
     }
 
     fn any_busy(&self) -> bool {
@@ -704,11 +726,18 @@ impl LauncherApp {
     }
 
     fn launch_app_id(&mut self, ctx: &egui::Context, id: AppId) {
+        // Re-detect before launching in case appimagelauncherd or the user renamed/moved the AppImage.
+        self.refresh_app_install_if_stale(id);
+
         let Some((name, path)) = self.apps.get(&id).and_then(|e| {
             e.installed
                 .as_ref()
                 .map(|inst| (e.meta.full_name, inst.path.clone()))
         }) else {
+            self.banner = Some(Banner {
+                message: format!("{} is not installed", id.meta().full_name),
+                is_error: true,
+            });
             return;
         };
 
@@ -746,6 +775,7 @@ impl LauncherApp {
     }
 
     fn uninstall_app_id(&mut self, id: AppId) {
+        self.refresh_app_install_if_stale(id);
         let meta = id.meta();
         let existing = self.apps.get(&id).and_then(|a| a.installed.clone());
         let record = self.state.installed.get(meta.slug).cloned();
@@ -870,6 +900,7 @@ impl LauncherApp {
                     expected_banner,
                 } => {
                     finish_app_run(&mut self.apps, &mut self.banner, id, &expected_banner);
+                    self.refresh_app_install_if_stale(id);
                 }
                 WorkerEvent::SelfCheckFinished { result } => {
                     let mut auto_apply = None;
@@ -1033,63 +1064,67 @@ impl LauncherApp {
         };
 
         egui::TopBottomPanel::top("header_bar")
-            .exact_height(56.0)
+            .exact_height(58.0)
             .frame(
                 Frame::new()
                     .fill(pal.bg_bar)
-                    .inner_margin(Margin::symmetric(24, 0)),
+                    .inner_margin(Margin::symmetric(22, 0)),
             )
             .show(ctx, |ui| {
                 let rect = ui.max_rect();
                 ui.painter().line_segment(
                     [
-                        Pos2::new(rect.min.x - 24.0, rect.max.y),
-                        Pos2::new(rect.max.x + 24.0, rect.max.y),
+                        Pos2::new(rect.min.x - 22.0, rect.max.y),
+                        Pos2::new(rect.max.x + 22.0, rect.max.y),
                     ],
-                    Stroke::new(1.0_f32, pal.border_subtle),
+                    Stroke::new(1.0_f32, pal.border),
                 );
 
                 ui.horizontal_centered(|ui| {
                     ui.spacing_mut().item_spacing.x = 10.0;
 
-                    // Brand identity (clickable -> GitHub repo)
+                    // Orbital physics vector emblem + PolyChroms branding (clickable -> GitHub repo)
                     let brand_resp = ui
                         .horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 10.0;
-                            if let Some(tex) = &self.brand_icon {
-                                let (icon_rect, _) =
-                                    ui.allocate_exact_size(Vec2::splat(28.0), Sense::hover());
-                                ui.painter().rect(
-                                    icon_rect,
-                                    CornerRadius::same(7),
-                                    pal.bg_surface,
-                                    Stroke::new(1.0_f32, pal.border),
-                                    StrokeKind::Inside,
-                                );
-                                ui.painter().image(
-                                    tex.id(),
-                                    icon_rect.shrink(3.0),
-                                    Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
-                                    Color32::WHITE,
-                                );
-                            }
-                            ui.label(
-                                RichText::new("Physim Launcher")
-                                    .font(font_semibold(15.0))
-                                    .color(pal.text_primary),
+                            let (emblem_rect, _) =
+                                ui.allocate_exact_size(Vec2::splat(28.0), Sense::hover());
+                            paint_physics_emblem(
+                                ui.painter(),
+                                emblem_rect,
+                                pal.primary,
+                                pal.ok,
                             );
-                            Frame::new()
-                                .fill(pal.bg_inset)
-                                .stroke(Stroke::new(1.0_f32, pal.border_subtle))
-                                .corner_radius(CornerRadius::same(5))
-                                .inner_margin(Margin::symmetric(6, 2))
-                                .show(ui, |ui| {
+
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 1.0;
+                                ui.horizontal(|ui| {
+                                    ui.spacing_mut().item_spacing.x = 6.0;
                                     ui.label(
-                                        RichText::new(format!("v{}", LAUNCHER_VERSION))
-                                            .font(font_mono(10.5))
-                                            .color(pal.text_muted),
+                                        RichText::new("POLY·PHYSIM")
+                                            .font(font_semibold(15.0))
+                                            .color(pal.text_primary),
                                     );
+                                    accent_pill(ui, pal, "LAB HUB", pal.primary);
+                                    Frame::new()
+                                        .fill(pal.bg_inset)
+                                        .stroke(Stroke::new(1.0_f32, pal.border_subtle))
+                                        .corner_radius(CornerRadius::same(5))
+                                        .inner_margin(Margin::symmetric(6, 1))
+                                        .show(ui, |ui| {
+                                            ui.label(
+                                                RichText::new(format!("v{}", LAUNCHER_VERSION))
+                                                    .font(font_mono(10.0))
+                                                    .color(pal.text_muted),
+                                            );
+                                        });
                                 });
+                                ui.label(
+                                    RichText::new("COMPUTATIONAL PHYSICS INSTRUMENT SUITE")
+                                        .font(font_mono(9.5))
+                                        .color(pal.text_muted),
+                                );
+                            });
                         })
                         .response
                         .interact(Sense::click())
@@ -1100,11 +1135,10 @@ impl LauncherApp {
                         open_url_or_folder(&format!("https://github.com/{}", LAUNCHER_GITHUB_REPO));
                     }
 
-                    // Right-aligned chrome actions
+                    // Right-aligned controls
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         ui.spacing_mut().item_spacing.x = 8.0;
 
-                        // Settings button
                         let settings_open = matches!(self.modal, Some(ActiveModal::Settings));
                         let settings_resp = icon_label_button(
                             ui,
@@ -1134,7 +1168,6 @@ impl LauncherApp {
                             }
                         }
 
-                        // Sync / Update & Restart button
                         let (sync_label, sync_tone, sync_disabled, sync_tip) = match btn_mode {
                             SyncButtonMode::UpdateAndRestart => {
                                 let tip = match &self.self_update {
@@ -1157,13 +1190,13 @@ impl LauncherApp {
                             ),
                             SyncButtonMode::Syncing => (
                                 "Syncing...",
-                                BtnTone::Secondary,
+                                BtnTone::Accent(pal.busy),
                                 true,
                                 "Checking GitHub for latest builds".to_string(),
                             ),
                             SyncButtonMode::Sync => (
                                 "Sync",
-                                BtnTone::Secondary,
+                                BtnTone::Accent(pal.primary),
                                 false,
                                 "Check GitHub for latest launcher and simulator releases"
                                     .to_string(),
@@ -1191,35 +1224,30 @@ impl LauncherApp {
                             }
                         }
 
-                        // Theme cycle button
                         let theme_resp = icon_label_button(
                             ui,
                             pal,
-                            BtnTone::Ghost,
+                            BtnTone::Accent(pal.primary),
                             Some(VectorIcon::Theme),
                             pal.theme.label(),
                             32.0,
                             0.0,
                             false,
                         )
-                        .on_hover_text("Cycle theme: Obsidian / Blueprint / Paper");
+                        .on_hover_text("Cycle theme: OBSIDIAN / BLUEPRINT / PAPER");
                         if theme_resp.clicked() {
                             self.state.settings.theme = pal.theme.next_mode();
                             self.persist();
                         }
 
-                        // Vertical hairline divider
                         let (sep_rect, _) =
                             ui.allocate_exact_size(Vec2::new(1.0, 20.0), Sense::hover());
                         ui.painter().line_segment(
                             [sep_rect.center_top(), sep_rect.center_bottom()],
-                            Stroke::new(1.0_f32, pal.border_subtle),
+                            Stroke::new(1.0_f32, pal.border),
                         );
 
-                        // Segmented view switcher (Cards | Table)
-                        if let Some(next_view) =
-                            view_switcher(ui, pal, self.state.settings.view)
-                        {
+                        if let Some(next_view) = view_switcher(ui, pal, self.state.settings.view) {
                             self.state.settings.view = next_view;
                             self.persist();
                         }
@@ -1233,22 +1261,25 @@ impl LauncherApp {
         let total_count = self.apps.len();
         let checking = self.apps_checking();
         let status_text = if checking {
-            "Syncing GitHub releases...".to_string()
+            "TELEMETRY: SYNCING RELEASES...".to_string()
         } else if let Some(ts) = self.state.last_check_epoch {
             format!(
-                "Synced {}  ·  {}/{} installed",
-                format_relative_age(now_epoch_secs(), ts).to_ascii_lowercase(),
+                "TELEMETRY: SYNCED {} · {}/{} LABS INSTALLED",
+                format_relative_age(now_epoch_secs(), ts),
                 installed_count,
                 total_count
             )
         } else {
-            format!("Local scan  ·  {}/{} installed", installed_count, total_count)
+            format!(
+                "TELEMETRY: LOCAL SCAN · {}/{} LABS INSTALLED",
+                installed_count, total_count
+            )
         };
 
         let host_text = format!(
-            "{} {}  ·  {}",
-            std::env::consts::OS,
-            std::env::consts::ARCH,
+            "HOST: {} {} · PREFIX: {}",
+            std::env::consts::OS.to_ascii_uppercase(),
+            std::env::consts::ARCH.to_ascii_uppercase(),
             shorten_home(&self.state.settings.install_dir)
         );
 
@@ -1257,23 +1288,22 @@ impl LauncherApp {
             .frame(
                 Frame::new()
                     .fill(pal.bg_bar)
-                    .inner_margin(Margin::symmetric(24, 0)),
+                    .inner_margin(Margin::symmetric(22, 0)),
             )
             .show(ctx, |ui| {
                 let rect = ui.max_rect();
                 ui.painter().line_segment(
                     [
-                        Pos2::new(rect.min.x - 24.0, rect.min.y),
-                        Pos2::new(rect.max.x + 24.0, rect.min.y),
+                        Pos2::new(rect.min.x - 22.0, rect.min.y),
+                        Pos2::new(rect.max.x + 22.0, rect.min.y),
                     ],
-                    Stroke::new(1.0_f32, pal.border_subtle),
+                    Stroke::new(1.0_f32, pal.border),
                 );
 
                 ui.horizontal_centered(|ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
 
-                    let (dot_rect, _) =
-                        ui.allocate_exact_size(Vec2::splat(7.0), Sense::hover());
+                    let (dot_rect, _) = ui.allocate_exact_size(Vec2::splat(7.0), Sense::hover());
                     let dot_color = if checking {
                         pal.busy
                     } else if self.banner.as_ref().is_some_and(|b| b.is_error) {
@@ -1286,24 +1316,20 @@ impl LauncherApp {
 
                     ui.label(
                         RichText::new(status_text)
-                            .font(font_regular(11.5))
-                            .color(pal.text_secondary),
+                            .font(font_mono(10.0))
+                            .color(pal.text_muted),
                     );
 
                     if let Some(banner) = self.banner.clone() {
                         ui.label(
                             RichText::new("·")
-                                .font(font_regular(11.5))
+                                .font(font_mono(10.0))
                                 .color(pal.text_muted),
                         );
-                        let color = if banner.is_error {
-                            pal.err
-                        } else {
-                            pal.text_primary
-                        };
+                        let color = if banner.is_error { pal.err } else { pal.ok };
                         ui.label(
                             RichText::new(&banner.message)
-                                .font(font_medium(11.5))
+                                .font(font_mono(10.5))
                                 .color(color),
                         );
                         if icon_only_button(
@@ -1324,7 +1350,7 @@ impl LauncherApp {
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         ui.label(
                             RichText::new(host_text)
-                                .font(font_mono(11.0))
+                                .font(font_mono(10.0))
                                 .color(pal.text_muted),
                         );
                     });
@@ -1350,11 +1376,15 @@ impl LauncherApp {
             SelfUpdatePhase::Error(_) => pal.err,
             _ => pal.border,
         };
-        let fill = pal.blend(pal.bg_surface, stripe, if pal.theme.is_dark() { 0.08 } else { 0.06 });
+        let fill = pal.blend(
+            pal.bg_surface,
+            stripe,
+            if pal.theme.is_dark() { 0.11 } else { 0.08 },
+        );
 
         let frame_resp = Frame::new()
             .fill(fill)
-            .stroke(Stroke::new(1.0_f32, pal.blend(pal.border, stripe, 0.45)))
+            .stroke(Stroke::new(1.0_f32, pal.blend(pal.border, stripe, 0.55)))
             .corner_radius(CornerRadius::same(8))
             .inner_margin(Margin {
                 left: 14,
@@ -1394,7 +1424,7 @@ impl LauncherApp {
                             };
                             let detail = if *total > 0 {
                                 format!(
-                                    "{} / {}  ({}%)",
+                                    "{} / {} ({}%)",
                                     format_bytes(*downloaded),
                                     format_bytes(*total),
                                     pct
@@ -1412,7 +1442,8 @@ impl LauncherApp {
                                     .font(font_mono(11.5))
                                     .color(pal.text_secondary),
                             );
-                            let frac = (*total > 0).then(|| (*downloaded as f32 / *total as f32).clamp(0.0, 1.0));
+                            let frac = (*total > 0)
+                                .then(|| (*downloaded as f32 / *total as f32).clamp(0.0, 1.0));
                             paint_progress_bar(ui, pal, 140.0, 6.0, frac, pal.primary);
                         }
                         SelfUpdatePhase::Ready { version, .. } => {
@@ -1422,7 +1453,7 @@ impl LauncherApp {
                                     version
                                 ))
                                 .font(font_medium(12.5))
-                                .color(pal.text_primary),
+                                .color(pal.ok),
                             );
                         }
                         SelfUpdatePhase::Error(msg) => {
@@ -1534,7 +1565,6 @@ impl LauncherApp {
             })
             .response;
 
-        // Crisp 3px vertical accent strip on the left edge
         let strip_rect = Rect::from_min_max(
             Pos2::new(frame_resp.rect.min.x + 1.0, frame_resp.rect.min.y + 4.0),
             Pos2::new(frame_resp.rect.min.x + 4.0, frame_resp.rect.max.y - 4.0),
@@ -1557,180 +1587,178 @@ impl LauncherApp {
         let updates = self.apps.values().filter(|a| a.has_update()).count();
         let available = total.saturating_sub(installed);
 
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 8.0;
+        Frame::new()
+            .fill(pal.bg_bar)
+            .stroke(Stroke::new(1.0_f32, pal.border))
+            .corner_radius(CornerRadius::same(10))
+            .inner_margin(Margin::symmetric(12, 8))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width() - 24.0);
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
 
-            // Segmented filter tabs
-            Frame::new()
-                .fill(pal.bg_inset)
-                .stroke(Stroke::new(1.0_f32, pal.border_subtle))
-                .corner_radius(CornerRadius::same(7))
-                .inner_margin(Margin::same(3))
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 2.0;
-                        let tabs = [
-                            (FilterTab::All, "All", total, false),
-                            (FilterTab::Installed, "Installed", installed, false),
-                            (FilterTab::Updates, "Updates", updates, updates > 0),
-                            (FilterTab::Available, "Available", available, false),
-                        ];
-                        for (tab, label, count, highlight_warn) in tabs {
-                            let active = self.filter == tab;
-                            if filter_tab_button(ui, pal, label, count, active, highlight_warn)
-                                .clicked()
+                    let tabs = [
+                        (FilterTab::All, "All", total, pal.primary),
+                        (FilterTab::Installed, "Online", installed, pal.ok),
+                        (FilterTab::Updates, "Updates", updates, pal.warn),
+                        (FilterTab::Available, "Available", available, pal.info),
+                    ];
+                    for (tab, label, count, color) in tabs {
+                        let active = self.filter == tab;
+                        if filter_tab_button(
+                            ui,
+                            pal,
+                            label,
+                            count,
+                            active,
+                            color,
+                            tab == FilterTab::Updates && updates > 0,
+                        )
+                        .clicked()
+                        {
+                            self.filter = tab;
+                        }
+                    }
+
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.spacing_mut().item_spacing.x = 8.0;
+
+                        let search_w = if ui.available_width() > 380.0 {
+                            214.0
+                        } else {
+                            160.0
+                        };
+                        Frame::new()
+                            .fill(pal.bg_inset)
+                            .stroke(Stroke::new(1.0_f32, pal.border))
+                            .corner_radius(CornerRadius::same(6))
+                            .inner_margin(Margin::symmetric(8, 0))
+                            .show(ui, |ui| {
+                                ui.set_height(30.0);
+                                ui.set_width(search_w);
+                                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                                    ui.spacing_mut().item_spacing.x = 6.0;
+                                    let (icon_rect, _) =
+                                        ui.allocate_exact_size(Vec2::splat(14.0), Sense::hover());
+                                    paint_vector_icon(
+                                        ui.painter(),
+                                        icon_rect,
+                                        VectorIcon::Search,
+                                        pal.primary,
+                                        0.0,
+                                    );
+
+                                    let clear_reserve =
+                                        if self.search.is_empty() { 0.0 } else { 22.0 };
+                                    let edit_w = (ui.available_width() - clear_reserve).max(60.0);
+                                    ui.add_sized(
+                                        Vec2::new(edit_w, 20.0),
+                                        TextEdit::singleline(&mut self.search)
+                                            .frame(false)
+                                            .vertical_align(Align::Center)
+                                            .font(font_regular(12.5))
+                                            .hint_text(
+                                                RichText::new("Filter instruments...")
+                                                    .font(font_regular(12.5))
+                                                    .color(pal.text_muted),
+                                            ),
+                                    );
+
+                                    if !self.search.is_empty()
+                                        && icon_only_button(
+                                            ui,
+                                            pal,
+                                            BtnTone::Ghost,
+                                            VectorIcon::Close,
+                                            18.0,
+                                            9.0,
+                                        )
+                                        .on_hover_text("Clear search")
+                                        .clicked()
+                                    {
+                                        self.search.clear();
+                                    }
+                                });
+                            });
+
+                        if self.state.settings.view == ViewMode::Grid {
+                            let sort_id = Id::new("sort_order_popup");
+                            let sort_label =
+                                format!("Order: {}", sort_order_label(self.state.settings.sort));
+                            let sort_resp = dropdown_button(ui, pal, &sort_label, 30.0);
+                            if sort_resp.clicked() {
+                                ui.memory_mut(|m| m.toggle_popup(sort_id));
+                            }
+                            egui::popup_below_widget(
+                                ui,
+                                sort_id,
+                                &sort_resp,
+                                PopupCloseBehavior::CloseOnClickOutside,
+                                |ui| {
+                                    ui.set_min_width(156.0);
+                                    for order in [
+                                        SortOrder::Suite,
+                                        SortOrder::Name,
+                                        SortOrder::Status,
+                                        SortOrder::ReleaseDate,
+                                    ] {
+                                        let selected = self.state.settings.sort == order;
+                                        if menu_row(
+                                            ui,
+                                            pal,
+                                            sort_order_label(order),
+                                            selected,
+                                            false,
+                                        )
+                                        .clicked()
+                                        {
+                                            if !selected {
+                                                self.state.settings.sort = order;
+                                                self.persist();
+                                            }
+                                            ui.memory_mut(|m| m.close_popup());
+                                        }
+                                    }
+                                },
+                            );
+                        }
+
+                        if updates > 0 {
+                            let label = format!("Update All ({})", updates);
+                            if icon_label_button(
+                                ui,
+                                pal,
+                                BtnTone::Warn,
+                                Some(VectorIcon::Download),
+                                &label,
+                                30.0,
+                                0.0,
+                                false,
+                            )
+                            .clicked()
                             {
-                                self.filter = tab;
+                                self.update_all(ctx);
                             }
                         }
                     });
                 });
-
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.spacing_mut().item_spacing.x = 8.0;
-
-                // Search input
-                let search_w = if ui.available_width() > 380.0 {
-                    224.0
-                } else {
-                    165.0
-                };
-                Frame::new()
-                    .fill(pal.bg_inset)
-                    .stroke(Stroke::new(1.0_f32, pal.border))
-                    .corner_radius(CornerRadius::same(6))
-                    .inner_margin(Margin::symmetric(8, 0))
-                    .show(ui, |ui| {
-                        ui.set_height(30.0);
-                        ui.set_width(search_w);
-                        ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                            ui.spacing_mut().item_spacing.x = 6.0;
-                            let (icon_rect, _) =
-                                ui.allocate_exact_size(Vec2::splat(14.0), Sense::hover());
-                            paint_vector_icon(
-                                ui.painter(),
-                                icon_rect,
-                                VectorIcon::Search,
-                                pal.text_muted,
-                                0.0,
-                            );
-
-                            let clear_reserve = if self.search.is_empty() { 0.0 } else { 22.0 };
-                            let edit_w = (ui.available_width() - clear_reserve).max(60.0);
-                            ui.add_sized(
-                                Vec2::new(edit_w, 20.0),
-                                TextEdit::singleline(&mut self.search)
-                                    .frame(false)
-                                    .vertical_align(Align::Center)
-                                    .font(font_regular(12.5))
-                                    .hint_text(
-                                        RichText::new("Search applications...")
-                                            .font(font_regular(12.5))
-                                            .color(pal.text_muted),
-                                    ),
-                            );
-
-                            if !self.search.is_empty()
-                                && icon_only_button(
-                                    ui,
-                                    pal,
-                                    BtnTone::Ghost,
-                                    VectorIcon::Close,
-                                    18.0,
-                                    9.0,
-                                )
-                                .on_hover_text("Clear search")
-                                .clicked()
-                            {
-                                self.search.clear();
-                            }
-                        });
-                    });
-
-                // Sort dropdown (Grid view)
-                if self.state.settings.view == ViewMode::Grid {
-                    let sort_id = Id::new("sort_order_popup");
-                    let sort_label = format!("Sort: {}", sort_order_label(self.state.settings.sort));
-                    let sort_resp = dropdown_button(ui, pal, &sort_label, 32.0);
-                    if sort_resp.clicked() {
-                        ui.memory_mut(|m| m.toggle_popup(sort_id));
-                    }
-                    egui::popup_below_widget(
-                        ui,
-                        sort_id,
-                        &sort_resp,
-                        PopupCloseBehavior::CloseOnClickOutside,
-                        |ui| {
-                            ui.set_min_width(156.0);
-                            for order in [
-                                SortOrder::Suite,
-                                SortOrder::Name,
-                                SortOrder::Status,
-                                SortOrder::ReleaseDate,
-                            ] {
-                                let selected = self.state.settings.sort == order;
-                                if menu_row(ui, pal, sort_order_label(order), selected, false)
-                                    .clicked()
-                                {
-                                    if !selected {
-                                        self.state.settings.sort = order;
-                                        self.persist();
-                                    }
-                                    ui.memory_mut(|m| m.close_popup());
-                                }
-                            }
-                        },
-                    );
-                }
-
-                // Update All button
-                if updates > 0 {
-                    let label = format!("Update All ({})", updates);
-                    if icon_label_button(
-                        ui,
-                        pal,
-                        BtnTone::Warn,
-                        Some(VectorIcon::Download),
-                        &label,
-                        32.0,
-                        0.0,
-                        false,
-                    )
-                    .clicked()
-                    {
-                        self.update_all(ctx);
-                    }
-                }
             });
-        });
 
         ui.add_space(12.0);
 
-        // Compact section meta bar
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             ui.label(
-                RichText::new("Applications")
-                    .font(font_semibold(13.0))
-                    .color(pal.text_primary),
-            );
-            let count_label = if shown_count == total {
-                format!("{} simulators", total)
-            } else {
-                format!("Showing {} of {}", shown_count, total)
-            };
-            ui.label(
-                RichText::new(count_label)
-                    .font(font_regular(12.0))
+                RichText::new("SIMULATION WORKBENCH  //  ACTIVE INSTRUMENTS")
+                    .font(font_mono(10.5))
                     .color(pal.text_muted),
             );
-
             if self.filter != FilterTab::All || !self.search.trim().is_empty() {
                 let clear = ui
                     .add(
                         egui::Label::new(
                             RichText::new("Clear filters")
-                                .font(font_medium(12.0))
+                                .font(font_medium(11.5))
                                 .color(pal.primary),
                         )
                         .sense(Sense::click()),
@@ -1741,6 +1769,18 @@ impl LauncherApp {
                     self.search.clear();
                 }
             }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let count_label = if shown_count == total {
+                    format!("{} INSTRUMENTS", total)
+                } else {
+                    format!("{} / {} INSTRUMENTS", shown_count, total)
+                };
+                ui.label(
+                    RichText::new(count_label)
+                        .font(font_mono(10.5))
+                        .color(pal.text_muted),
+                );
+            });
         });
 
         ui.add_space(10.0);
@@ -1754,7 +1794,8 @@ impl LauncherApp {
 
         let avail_w = ui.available_width();
         let cols = grid_column_count(avail_w, CARD_GAP);
-        let card_w = ((avail_w - CARD_GAP * (cols.saturating_sub(1) as f32)) / cols as f32).max(260.0);
+        let card_w =
+            ((avail_w - CARD_GAP * (cols.saturating_sub(1) as f32)) / cols as f32).max(260.0);
         let chimsim_variant = self.state.settings.chimsim_variant;
 
         let mut pending: Option<(AppId, CardAction)> = None;
@@ -1801,42 +1842,44 @@ impl LauncherApp {
             .corner_radius(CornerRadius::same(10))
             .show(ui, |ui| {
                 let avail_w = ui.available_width();
-                let show_engine = avail_w >= 940.0;
-                let show_released = avail_w >= 800.0;
+                let show_engine = avail_w >= 960.0;
+                let show_released = avail_w >= 820.0;
 
-                let w_actions = 196.0_f32;
-                let w_released = if show_released { 104.0 } else { 0.0 };
-                let w_latest = 84.0_f32;
-                let w_local = 84.0_f32;
-                let w_status = 114.0_f32;
-                let fixed = w_actions + w_released + w_latest + w_local + w_status + 28.0;
-                let rem = (avail_w - fixed).max(200.0);
+                let col_gap = 12.0_f32;
+                let col_count = 5 + usize::from(show_engine) + usize::from(show_released);
+                let total_gap = col_gap * (col_count.saturating_sub(1) as f32);
+                let w_actions = 184.0_f32;
+                let w_released = if show_released { 96.0 } else { 0.0 };
+                let w_latest = 74.0_f32;
+                let w_local = 74.0_f32;
+                let w_status = 122.0_f32;
+                let fixed = w_actions + w_released + w_latest + w_local + w_status + total_gap + 28.0;
+                let rem = (avail_w - fixed).max(210.0);
                 let (w_app, w_engine) = if show_engine {
-                    ((rem * 0.56).max(200.0), (rem * 0.44).max(150.0))
+                    ((rem * 0.56).max(210.0), (rem * 0.44).max(150.0))
                 } else {
                     (rem, 0.0)
                 };
 
-                // Header strip
                 Frame::new()
-                    .fill(pal.bg_inset)
+                    .fill(pal.bg_bar)
                     .corner_radius(CornerRadius {
                         nw: 9,
                         ne: 9,
                         sw: 0,
                         se: 0,
                     })
-                    .inner_margin(Margin::symmetric(14, 9))
+                    .inner_margin(Margin::symmetric(14, 10))
                     .show(ui, |ui| {
                         ui.set_width(avail_w - 28.0);
                         ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 0.0;
-                            table_header_cell(ui, pal, "APPLICATION", w_app);
+                            ui.spacing_mut().item_spacing.x = col_gap;
+                            table_header_cell(ui, pal, "INSTRUMENT", w_app);
                             if show_engine {
-                                table_header_cell(ui, pal, "ENGINE", w_engine);
+                                table_header_cell(ui, pal, "SOLVER / ENGINE", w_engine);
                             }
                             table_header_cell(ui, pal, "STATUS", w_status);
-                            table_header_cell(ui, pal, "INSTALLED", w_local);
+                            table_header_cell(ui, pal, "LOCAL", w_local);
                             table_header_cell(ui, pal, "LATEST", w_latest);
                             if show_released {
                                 table_header_cell(ui, pal, "RELEASED", w_released);
@@ -1845,285 +1888,297 @@ impl LauncherApp {
                         });
                     });
 
-                    ui.spacing_mut().item_spacing.y = 0.0;
-                    for (idx, &id) in ids.iter().enumerate() {
-                        let Some(app) = self.apps.get(&id) else {
-                            continue;
+                ui.spacing_mut().item_spacing.y = 0.0;
+                for (idx, &id) in ids.iter().enumerate() {
+                    let Some(app) = self.apps.get(&id) else {
+                        continue;
+                    };
+                    let accent = pal.app_accent(app.meta.accent_rgb);
+                    let (row_rect, _) =
+                        ui.allocate_exact_size(Vec2::new(avail_w, 56.0), Sense::hover());
+                    let row_hovered = ui.rect_contains_pointer(row_rect);
+                    if row_hovered {
+                        let cr = if idx + 1 == ids.len() {
+                            CornerRadius {
+                                nw: 0,
+                                ne: 0,
+                                sw: 9,
+                                se: 9,
+                            }
+                        } else {
+                            CornerRadius::ZERO
                         };
-                        let (row_rect, _) =
-                            ui.allocate_exact_size(Vec2::new(avail_w, 54.0), Sense::hover());
-                        let row_hovered = ui.rect_contains_pointer(row_rect);
-                        if row_hovered {
-                            let cr = if idx + 1 == ids.len() {
-                                CornerRadius {
-                                    nw: 0,
-                                    ne: 0,
-                                    sw: 9,
-                                    se: 9,
-                                }
-                            } else {
-                                CornerRadius::ZERO
-                            };
-                            ui.painter()
-                                .rect_filled(row_rect, cr, pal.bg_surface_hover);
-                        }
-                        ui.painter().line_segment(
-                            [
-                                Pos2::new(row_rect.min.x, row_rect.min.y),
-                                Pos2::new(row_rect.max.x, row_rect.min.y),
-                            ],
-                            Stroke::new(1.0_f32, pal.border_subtle),
-                        );
+                        ui.painter()
+                            .rect_filled(row_rect, cr, pal.bg_surface_hover);
+                    }
+                    ui.painter().line_segment(
+                        [
+                            Pos2::new(row_rect.min.x, row_rect.min.y),
+                            Pos2::new(row_rect.max.x, row_rect.min.y),
+                        ],
+                        Stroke::new(1.0_f32, pal.border_subtle),
+                    );
 
-                        let mut row_ui = ui.new_child(
-                            egui::UiBuilder::new()
-                                .max_rect(row_rect)
-                                .layout(Layout::left_to_right(Align::Center)),
-                        );
-                        Frame::new()
-                            .inner_margin(Margin::symmetric(14, 0))
-                            .show(&mut row_ui, |ui| {
-                                ui.set_height(54.0);
-                                ui.horizontal_centered(|ui| {
-                                    ui.spacing_mut().item_spacing.x = 0.0;
+                    let mut row_ui = ui.new_child(
+                        egui::UiBuilder::new()
+                            .max_rect(row_rect)
+                            .layout(Layout::left_to_right(Align::Center)),
+                    );
+                    Frame::new()
+                        .inner_margin(Margin::symmetric(14, 0))
+                        .show(&mut row_ui, |ui| {
+                            ui.set_height(56.0);
+                            ui.horizontal_centered(|ui| {
+                                ui.spacing_mut().item_spacing.x = col_gap;
 
-                                    // Col 1: App icon + Name + Discipline
-                                    ui.allocate_ui_with_layout(
-                                        Vec2::new(w_app, 42.0),
-                                        Layout::left_to_right(Align::Center),
-                                        |ui| {
-                                            ui.spacing_mut().item_spacing.x = 10.0;
-                                            paint_app_icon_tile(ui, pal, app, 32.0, 7);
-                                            ui.vertical(|ui| {
-                                                ui.spacing_mut().item_spacing.y = 1.0;
-                                                let title_resp = ui
-                                                    .add(
-                                                        egui::Label::new(
-                                                            RichText::new(app.meta.full_name)
-                                                                .font(font_semibold(13.0))
-                                                                .color(pal.text_primary),
-                                                        )
-                                                        .truncate()
-                                                        .sense(Sense::click()),
-                                                    )
-                                                    .on_hover_cursor(CursorIcon::PointingHand);
-                                                if title_resp.clicked() {
-                                                    pending = Some((id, CardAction::OpenDetails));
-                                                }
+                                // Col 1: App icon + Two-tone title + LAB index/discipline
+                                table_cell(
+                                    ui,
+                                    w_app,
+                                    44.0,
+                                    Layout::left_to_right(Align::Center),
+                                    |ui| {
+                                        ui.spacing_mut().item_spacing.x = 10.0;
+                                        if paint_app_icon_tile(ui, pal, app, 34.0, 8).clicked() {
+                                            pending = Some((id, CardAction::OpenDetails));
+                                        }
+                                        ui.vertical(|ui| {
+                                            ui.spacing_mut().item_spacing.y = 2.0;
+                                            if render_two_tone_title(ui, pal, app.meta, accent, 13.5)
+                                                .clicked()
+                                            {
+                                                pending = Some((id, CardAction::OpenDetails));
+                                            }
+                                            ui.horizontal(|ui| {
+                                                ui.spacing_mut().item_spacing.x = 6.0;
+                                                ui.label(
+                                                    RichText::new(format!(
+                                                        "LAB {}",
+                                                        app.meta.index_label
+                                                    ))
+                                                    .font(font_mono(9.5))
+                                                    .color(accent),
+                                                );
                                                 ui.add(
                                                     egui::Label::new(
-                                                        RichText::new(format_discipline(
-                                                            app.meta.discipline,
-                                                        ))
-                                                        .font(font_regular(11.0))
-                                                        .color(pal.text_muted),
+                                                        RichText::new(app.meta.discipline)
+                                                            .font(font_mono(9.5))
+                                                            .color(pal.text_muted),
                                                     )
                                                     .truncate(),
                                                 );
                                             });
-                                        },
-                                    );
+                                        });
+                                    },
+                                );
 
-                                    // Col 2: Engine
-                                    if show_engine {
-                                        ui.allocate_ui_with_layout(
-                                            Vec2::new(w_engine, 32.0),
-                                            Layout::left_to_right(Align::Center),
-                                            |ui| {
-                                                ui.add(
-                                                    egui::Label::new(
-                                                        RichText::new(app.meta.engine_label)
-                                                            .font(font_mono(11.0))
-                                                            .color(pal.text_secondary),
-                                                    )
-                                                    .truncate(),
+                                // Col 2: Engine
+                                if show_engine {
+                                    table_cell(
+                                        ui,
+                                        w_engine,
+                                        32.0,
+                                        Layout::left_to_right(Align::Center),
+                                        |ui| {
+                                            ui.add(
+                                                egui::Label::new(
+                                                    RichText::new(app.meta.engine_label)
+                                                        .font(font_mono(11.0))
+                                                        .color(pal.text_secondary),
                                                 )
-                                                .on_hover_text(app.meta.engine_label);
-                                            },
+                                                .truncate(),
+                                            )
+                                            .on_hover_text(app.meta.engine_label);
+                                        },
+                                    );
+                                }
+
+                                // Col 3: Status
+                                table_cell(
+                                    ui,
+                                    w_status,
+                                    32.0,
+                                    Layout::left_to_right(Align::Center),
+                                    |ui| {
+                                        ui.spacing_mut().item_spacing.x = 4.0;
+                                        if app.is_running() {
+                                            status_pill(ui, pal, "RUNNING", pal.ok);
+                                        } else {
+                                            render_status_pill(ui, pal, app.status());
+                                        }
+                                    },
+                                );
+
+                                // Col 4: Installed
+                                table_cell(
+                                    ui,
+                                    w_local,
+                                    32.0,
+                                    Layout::left_to_right(Align::Center),
+                                    |ui| {
+                                        let txt = app
+                                            .installed
+                                            .as_ref()
+                                            .map(|i| format!("v{}", i.version))
+                                            .unwrap_or_else(|| "—".to_string());
+                                        ui.label(
+                                            RichText::new(txt)
+                                                .font(font_mono(11.5))
+                                                .color(if app.installed.is_some() {
+                                                    pal.text_primary
+                                                } else {
+                                                    pal.text_muted
+                                                }),
                                         );
-                                    }
+                                    },
+                                );
 
-                                    // Col 3: Status
-                                    ui.allocate_ui_with_layout(
-                                        Vec2::new(w_status, 32.0),
+                                // Col 5: Latest
+                                table_cell(
+                                    ui,
+                                    w_latest,
+                                    32.0,
+                                    Layout::left_to_right(Align::Center),
+                                    |ui| {
+                                        let txt = app
+                                            .release
+                                            .as_ref()
+                                            .map(|r| format!("v{}", r.version))
+                                            .unwrap_or_else(|| "—".to_string());
+                                        ui.label(
+                                            RichText::new(txt)
+                                                .font(font_mono(11.5))
+                                                .color(if app.has_update() {
+                                                    pal.warn
+                                                } else if app.release.is_some() {
+                                                    pal.text_secondary
+                                                } else {
+                                                    pal.text_muted
+                                                }),
+                                        );
+                                    },
+                                );
+
+                                // Col 6: Released
+                                if show_released {
+                                    table_cell(
+                                        ui,
+                                        w_released,
+                                        32.0,
                                         Layout::left_to_right(Align::Center),
                                         |ui| {
-                                            ui.spacing_mut().item_spacing.x = 4.0;
-                                            if app.is_running() {
-                                                status_pill(ui, pal, "Running", pal.ok);
-                                            } else if app.status() == AppStatus::UpToDate {
-                                                ui.label(
-                                                    RichText::new("Up to date")
-                                                        .font(font_regular(11.5))
-                                                        .color(pal.text_muted),
-                                                );
-                                            } else {
-                                                render_status_pill(ui, pal, app.status());
-                                            }
-                                        },
-                                    );
-
-                                    // Col 4: Installed
-                                    ui.allocate_ui_with_layout(
-                                        Vec2::new(w_local, 32.0),
-                                        Layout::left_to_right(Align::Center),
-                                        |ui| {
-                                            let txt = app
-                                                .installed
-                                                .as_ref()
-                                                .map(|i| format!("v{}", i.version))
-                                                .unwrap_or_else(|| "—".to_string());
-                                            ui.label(
-                                                RichText::new(txt)
-                                                    .font(font_mono(11.5))
-                                                    .color(if app.installed.is_some() {
-                                                        pal.text_primary
-                                                    } else {
-                                                        pal.text_muted
-                                                    }),
-                                            );
-                                        },
-                                    );
-
-                                    // Col 5: Latest
-                                    ui.allocate_ui_with_layout(
-                                        Vec2::new(w_latest, 32.0),
-                                        Layout::left_to_right(Align::Center),
-                                        |ui| {
-                                            let txt = app
+                                            let date = app
                                                 .release
                                                 .as_ref()
-                                                .map(|r| format!("v{}", r.version))
+                                                .map(|r| format_release_date(&r.published_at))
+                                                .filter(|s| !s.is_empty())
                                                 .unwrap_or_else(|| "—".to_string());
                                             ui.label(
-                                                RichText::new(txt)
-                                                    .font(font_mono(11.5))
-                                                    .color(if app.has_update() {
-                                                        pal.warn
-                                                    } else if app.release.is_some() {
-                                                        pal.text_secondary
-                                                    } else {
-                                                        pal.text_muted
-                                                    }),
+                                                RichText::new(date)
+                                                    .font(font_regular(11.5))
+                                                    .color(pal.text_muted),
                                             );
                                         },
                                     );
+                                }
 
-                                    // Col 6: Released
-                                    if show_released {
-                                        ui.allocate_ui_with_layout(
-                                            Vec2::new(w_released, 32.0),
-                                            Layout::left_to_right(Align::Center),
-                                            |ui| {
-                                                let date = app
-                                                    .release
-                                                    .as_ref()
-                                                    .map(|r| format_release_date(&r.published_at))
-                                                    .filter(|s| !s.is_empty())
-                                                    .unwrap_or_else(|| "—".to_string());
-                                                ui.label(
-                                                    RichText::new(date)
-                                                        .font(font_regular(11.5))
-                                                        .color(pal.text_muted),
-                                                );
-                                            },
-                                        );
-                                    }
-
-                                    // Col 7: Actions
-                                    ui.allocate_ui_with_layout(
-                                        Vec2::new(w_actions, 32.0),
-                                        Layout::right_to_left(Align::Center),
-                                        |ui| {
-                                            ui.spacing_mut().item_spacing.x = 6.0;
-                                            match &app.phase {
-                                                AppPhase::Downloading { downloaded, total } => {
-                                                    if icon_label_button(
-                                                        ui,
-                                                        pal,
-                                                        BtnTone::Secondary,
-                                                        None,
-                                                        "Cancel",
-                                                        28.0,
-                                                        0.0,
-                                                        false,
+                                // Col 7: Actions
+                                table_cell(
+                                    ui,
+                                    w_actions,
+                                    32.0,
+                                    Layout::right_to_left(Align::Center),
+                                    |ui| {
+                                        ui.spacing_mut().item_spacing.x = 6.0;
+                                        match &app.phase {
+                                            AppPhase::Downloading { downloaded, total } => {
+                                                if icon_label_button(
+                                                    ui,
+                                                    pal,
+                                                    BtnTone::Secondary,
+                                                    None,
+                                                    "Cancel",
+                                                    28.0,
+                                                    0.0,
+                                                    false,
+                                                )
+                                                .clicked()
+                                                {
+                                                    pending = Some((id, CardAction::Cancel));
+                                                }
+                                                let pct = if *total > 0 {
+                                                    format!(
+                                                        "{}%",
+                                                        ((*downloaded as f32 / *total as f32)
+                                                            * 100.0)
+                                                            .min(100.0)
+                                                            as u32
                                                     )
-                                                    .clicked()
-                                                    {
-                                                        pending = Some((id, CardAction::Cancel));
-                                                    }
-                                                    let pct = if *total > 0 {
-                                                        format!(
-                                                            "{}%",
-                                                            ((*downloaded as f32 / *total as f32)
-                                                                * 100.0)
-                                                                .min(100.0)
-                                                                as u32
-                                                        )
-                                                    } else {
-                                                        "...".to_string()
-                                                    };
-                                                    ui.label(
-                                                        RichText::new(pct)
-                                                            .font(font_mono(11.5))
-                                                            .color(pal.busy),
-                                                    );
+                                                } else {
+                                                    "...".to_string()
+                                                };
+                                                ui.label(
+                                                    RichText::new(pct)
+                                                        .font(font_mono(11.5))
+                                                        .color(accent),
+                                                );
+                                            }
+                                            AppPhase::Installing => {
+                                                ui.label(
+                                                    RichText::new("Deploying...")
+                                                        .font(font_mono(11.5))
+                                                        .color(pal.busy),
+                                                );
+                                            }
+                                            _ => {
+                                                if let Some(act) = render_overflow_menu_btn(
+                                                    ui,
+                                                    pal,
+                                                    app,
+                                                    chimsim_variant,
+                                                    "tbl",
+                                                    28.0,
+                                                ) {
+                                                    pending = Some((id, act));
                                                 }
-                                                AppPhase::Installing => {
-                                                    ui.label(
-                                                        RichText::new("Installing...")
-                                                            .font(font_mono(11.5))
-                                                            .color(pal.busy),
-                                                    );
-                                                }
-                                                _ => {
-                                                    if let Some(act) = render_overflow_menu_btn(
-                                                        ui,
+
+                                                let (label, tone, act, disabled) =
+                                                    primary_action_spec(
                                                         pal,
                                                         app,
                                                         chimsim_variant,
-                                                        "tbl",
+                                                        true,
+                                                    );
+                                                if icon_label_button(
+                                                    ui, pal, tone, None, &label, 28.0, 0.0,
+                                                    disabled,
+                                                )
+                                                .clicked()
+                                                {
+                                                    pending = Some((id, act));
+                                                }
+
+                                                if id == AppId::ChimSim {
+                                                    if let Some(v) = render_variant_menu_btn(
+                                                        ui,
+                                                        pal,
+                                                        chimsim_variant,
+                                                        "tbl_var",
                                                         28.0,
                                                     ) {
-                                                        pending = Some((id, act));
-                                                    }
-
-                                                    let (label, tone, act, disabled) =
-                                                        primary_action_spec(
-                                                            app,
-                                                            chimsim_variant,
-                                                            true,
-                                                        );
-                                                    if icon_label_button(
-                                                        ui, pal, tone, None, &label, 28.0, 0.0,
-                                                        disabled,
-                                                    )
-                                                    .clicked()
-                                                    {
-                                                        pending = Some((id, act));
-                                                    }
-
-                                                    if id == AppId::ChimSim {
-                                                        if let Some(v) = render_variant_menu_btn(
-                                                            ui,
-                                                            pal,
-                                                            chimsim_variant,
-                                                            "tbl_var",
-                                                            28.0,
-                                                        ) {
-                                                            pending = Some((
-                                                                id,
-                                                                CardAction::SetChimSimVariant(v),
-                                                            ));
-                                                        }
+                                                        pending = Some((
+                                                            id,
+                                                            CardAction::SetChimSimVariant(v),
+                                                        ));
                                                     }
                                                 }
                                             }
-                                        },
-                                    );
-                                });
+                                        }
+                                    },
+                                );
                             });
-                    }
+                        });
+                }
             });
 
         if let Some((id, act)) = pending {
@@ -2147,6 +2202,7 @@ impl LauncherApp {
             return;
         };
         let meta = app.meta;
+        let accent = pal.app_accent(meta.accent_rgb);
         let status = app.status();
         let running = app.is_running();
         let has_update = app.has_update();
@@ -2163,21 +2219,26 @@ impl LauncherApp {
 
         let modal_resp = Modal::new(Id::new("details_modal"))
             .backdrop_color(pal.scrim)
-            .frame(modal_frame(pal))
+            .frame(modal_frame(pal, accent))
             .show(ctx, |ui| {
                 ui.set_width(modal_w);
 
                 // Header
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 12.0;
-                    paint_icon_box(ui, pal, icon.as_ref(), meta.accent_rgb, 44.0, 9);
+                    paint_icon_box(ui, pal, icon.as_ref(), meta.accent_rgb, 48.0, 10);
                     ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 2.0;
-                        ui.label(
-                            RichText::new(meta.full_name)
-                                .font(font_semibold(17.0))
-                                .color(pal.text_primary),
-                        );
+                        ui.spacing_mut().item_spacing.y = 3.0;
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 8.0;
+                            accent_pill(ui, pal, &format!("LAB {}", meta.index_label), accent);
+                            ui.label(
+                                RichText::new(meta.discipline)
+                                    .font(font_mono(10.0))
+                                    .color(pal.text_muted),
+                            );
+                        });
+                        render_two_tone_title(ui, pal, meta, accent, 18.0);
                         ui.label(
                             RichText::new(meta.subtitle)
                                 .font(font_regular(12.5))
@@ -2201,13 +2262,11 @@ impl LauncherApp {
                         .color(pal.text_secondary),
                 );
 
-                // Error alert
                 if let AppPhase::Error(err_msg) = &phase {
                     ui.add_space(10.0);
                     alert_box(ui, pal, pal.err, err_msg);
                 }
 
-                // Shadowed PATH warning
                 if let Some(inst) = &installed {
                     if !inst.shadowed_paths.is_empty() {
                         ui.add_space(10.0);
@@ -2228,30 +2287,23 @@ impl LauncherApp {
 
                 ui.add_space(14.0);
 
-                // Spec table
                 Frame::new()
                     .fill(pal.bg_inset)
-                    .stroke(Stroke::new(1.0_f32, pal.border_subtle))
+                    .stroke(Stroke::new(1.0_f32, pal.border))
                     .corner_radius(CornerRadius::same(8))
                     .inner_margin(Margin::symmetric(14, 10))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         let mut first = true;
 
-                        // Status
                         spec_row_custom(ui, pal, "Status", &mut first, |ui| {
                             ui.spacing_mut().item_spacing.x = 6.0;
                             if running {
-                                status_pill(ui, pal, "Running", pal.ok);
+                                status_pill(ui, pal, "RUNNING", pal.ok);
                             }
-                            if status == AppStatus::UpToDate {
-                                status_pill(ui, pal, "Up to date", pal.ok);
-                            } else {
-                                render_status_pill(ui, pal, status);
-                            }
+                            render_status_pill(ui, pal, status);
                         });
 
-                        // ChimSim build variant selector
                         if id == AppId::ChimSim {
                             spec_row_custom(ui, pal, "Build Image", &mut first, |ui| {
                                 ui.spacing_mut().item_spacing.x = 6.0;
@@ -2267,7 +2319,7 @@ impl LauncherApp {
                                 }
                                 Frame::new()
                                     .fill(pal.bg_surface)
-                                    .stroke(Stroke::new(1.0_f32, pal.border_subtle))
+                                    .stroke(Stroke::new(1.0_f32, pal.border))
                                     .corner_radius(CornerRadius::same(6))
                                     .inner_margin(Margin::same(2))
                                     .show(ui, |ui| {
@@ -2290,7 +2342,6 @@ impl LauncherApp {
                             });
                         }
 
-                        // Installed
                         let inst_val = match &installed {
                             Some(i) => format!(
                                 "v{} ({})",
@@ -2343,7 +2394,6 @@ impl LauncherApp {
                         spec_row_text(ui, pal, "Engine", meta.engine_label, true, &mut first);
                     });
 
-                // Release notes
                 if let Some(rel) = release.as_ref().filter(|r| !r.notes.trim().is_empty()) {
                     ui.add_space(14.0);
                     let heading = if rel.title.trim().is_empty() {
@@ -2359,7 +2409,7 @@ impl LauncherApp {
                     ui.add_space(6.0);
                     Frame::new()
                         .fill(pal.bg_inset)
-                        .stroke(Stroke::new(1.0_f32, pal.border_subtle))
+                        .stroke(Stroke::new(1.0_f32, pal.border))
                         .corner_radius(CornerRadius::same(8))
                         .inner_margin(Margin::same(12))
                         .show(ui, |ui| {
@@ -2381,7 +2431,6 @@ impl LauncherApp {
                 draw_divider(ui, pal);
                 ui.add_space(12.0);
 
-                // Footer actions
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
 
@@ -2389,9 +2438,9 @@ impl LauncherApp {
                         if icon_label_button(
                             ui,
                             pal,
-                            BtnTone::Primary,
+                            BtnTone::Accent(accent),
                             Some(VectorIcon::Play),
-                            "Launch",
+                            "Launch Lab",
                             32.0,
                             0.0,
                             false,
@@ -2450,7 +2499,7 @@ impl LauncherApp {
                         pal,
                         BtnTone::Primary,
                         Some(VectorIcon::Download),
-                        "Install",
+                        "Install Lab",
                         32.0,
                         0.0,
                         matches!(phase, AppPhase::Checking),
@@ -2562,21 +2611,20 @@ impl LauncherApp {
 
         let modal_resp = Modal::new(Id::new("settings_modal"))
             .backdrop_color(pal.scrim)
-            .frame(modal_frame(pal))
+            .frame(modal_frame(pal, pal.primary))
             .show(ctx, |ui| {
                 ui.set_width(modal_w);
 
-                // Header
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 2.0;
                         ui.label(
-                            RichText::new("Settings")
+                            RichText::new("Observatory Settings")
                                 .font(font_semibold(17.0))
                                 .color(pal.text_primary),
                         );
                         ui.label(
-                            RichText::new("Appearance, installation target, and launcher updates")
+                            RichText::new("Appearance, installation prefix, and launcher updates")
                                 .font(font_regular(12.5))
                                 .color(pal.text_secondary),
                         );
@@ -2593,12 +2641,11 @@ impl LauncherApp {
 
                 ui.add_space(16.0);
 
-                // Theme section
-                section_heading(ui, pal, "Appearance");
+                section_heading(ui, pal, "Studio Theme");
                 ui.add_space(6.0);
                 Frame::new()
                     .fill(pal.bg_inset)
-                    .stroke(Stroke::new(1.0_f32, pal.border_subtle))
+                    .stroke(Stroke::new(1.0_f32, pal.border))
                     .corner_radius(CornerRadius::same(7))
                     .inner_margin(Margin::same(3))
                     .show(ui, |ui| {
@@ -2626,7 +2673,6 @@ impl LauncherApp {
 
                 ui.add_space(16.0);
 
-                // Install Directory section
                 section_heading(ui, pal, "Default Install Directory");
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
@@ -2695,7 +2741,6 @@ impl LauncherApp {
 
                 ui.add_space(16.0);
 
-                // Preferences
                 section_heading(ui, pal, "Preferences");
                 ui.add_space(6.0);
                 ui.vertical(|ui| {
@@ -2737,18 +2782,17 @@ impl LauncherApp {
                 draw_divider(ui, pal);
                 ui.add_space(14.0);
 
-                // Self-Update section
                 section_heading(ui, pal, "Launcher Self-Update");
                 ui.add_space(6.0);
                 Frame::new()
                     .fill(pal.bg_inset)
-                    .stroke(Stroke::new(1.0_f32, pal.border_subtle))
+                    .stroke(Stroke::new(1.0_f32, pal.border))
                     .corner_radius(CornerRadius::same(8))
                     .inner_margin(Margin::same(12))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         let info_line = match &self_target {
-                            Some(t) => format!("v{} ({})  ·  {}", LAUNCHER_VERSION, pkg_kind, t),
+                            Some(t) => format!("v{} ({}) · {}", LAUNCHER_VERSION, pkg_kind, t),
                             None => format!("v{} ({})", LAUNCHER_VERSION, pkg_kind),
                         };
                         ui.label(
@@ -2773,9 +2817,9 @@ impl LauncherApp {
                                     if icon_label_button(
                                         ui,
                                         pal,
-                                        BtnTone::Secondary,
+                                        BtnTone::Accent(pal.primary),
                                         Some(VectorIcon::Sync),
-                                        "Check for Launcher Update",
+                                        "Check Launcher Update",
                                         28.0,
                                         0.0,
                                         false,
@@ -2789,7 +2833,7 @@ impl LauncherApp {
                                     ui.label(
                                         RichText::new("Checking GitHub releases...")
                                             .font(font_regular(12.0))
-                                            .color(pal.text_muted),
+                                            .color(pal.busy),
                                     );
                                 }
                                 SelfUpdatePhase::UpToDate(v) => {
@@ -2865,7 +2909,7 @@ impl LauncherApp {
                                     ui.label(
                                         RichText::new(txt)
                                             .font(font_mono(11.5))
-                                            .color(pal.text_secondary),
+                                            .color(pal.primary),
                                     );
                                     if icon_label_button(
                                         ui,
@@ -2985,18 +3029,20 @@ impl LauncherApp {
                     .inner_margin(Margin::ZERO),
             )
             .show(ctx, |ui| {
+                paint_physics_backdrop(ui.painter(), ui.max_rect(), &pal);
+
                 egui::ScrollArea::vertical()
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         let avail = ui.available_width();
-                        let content_w = (avail - 48.0).clamp(320.0, MAX_CONTENT_WIDTH);
-                        let side_pad = ((avail - content_w) * 0.5).max(24.0);
+                        let content_w = (avail - 44.0).clamp(320.0, MAX_CONTENT_WIDTH);
+                        let side_pad = ((avail - content_w) * 0.5).max(22.0);
 
                         Frame::new()
                             .inner_margin(Margin {
                                 left: side_pad as i8,
                                 right: side_pad as i8,
-                                top: 14,
+                                top: 16,
                                 bottom: 16,
                             })
                             .show(ui, |ui| {
@@ -3034,20 +3080,21 @@ fn render_app_card(
     height: f32,
 ) -> Option<CardAction> {
     let mut action: Option<CardAction> = None;
+    let accent = pal.app_accent(app.meta.accent_rgb);
 
     ui.allocate_ui(Vec2::new(width, height), |ui| {
         let (card_rect, _) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
         let hovered = ui.rect_contains_pointer(card_rect);
 
         let border_color = if app.has_update() {
-            pal.blend(pal.border, pal.warn, if hovered { 0.72 } else { 0.45 })
+            pal.blend(pal.border, pal.warn, if hovered { 0.85 } else { 0.55 })
         } else if hovered {
-            pal.border_strong
+            pal.blend(pal.border_strong, accent, 0.58)
         } else {
             pal.border
         };
         let fill_color = if hovered {
-            pal.bg_surface_hover
+            pal.blend(pal.bg_surface_hover, accent, 0.03)
         } else {
             pal.bg_surface
         };
@@ -3060,18 +3107,29 @@ fn render_app_card(
             StrokeKind::Inside,
         );
 
-        let inner = card_rect.shrink2(Vec2::new(15.0, 12.0));
+        // Crisp 2px colored accent rule along the card top edge
+        let top_stripe = Rect::from_min_max(
+            Pos2::new(card_rect.min.x + 12.0, card_rect.min.y + 1.0),
+            Pos2::new(card_rect.max.x - 12.0, card_rect.min.y + 3.0),
+        );
+        ui.painter().rect_filled(
+            top_stripe,
+            CornerRadius::same(1),
+            accent.gamma_multiply(if hovered { 0.92 } else { 0.62 }),
+        );
+
+        let inner = card_rect.shrink2(Vec2::new(16.0, 14.0));
         let footer_h = 32.0;
         let body_rect = Rect::from_min_max(
             inner.min,
-            Pos2::new(inner.max.x, inner.max.y - footer_h - 8.0),
+            Pos2::new(inner.max.x, inner.max.y - footer_h - 10.0),
         );
         let footer_rect = Rect::from_min_max(
             Pos2::new(inner.min.x, inner.max.y - footer_h),
             inner.max,
         );
 
-        // Card upper content
+        // Upper content
         ui.allocate_new_ui(
             egui::UiBuilder::new()
                 .max_rect(body_rect)
@@ -3079,123 +3137,100 @@ fn render_app_card(
             |ui| {
                 ui.set_clip_rect(body_rect);
 
-                // Header row: icon + title/discipline + right badges & repo button
+                // Top instrument strip: colored LAB badge + discipline + GitHub link
                 ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 11.0;
-
-                    if paint_app_icon_tile(ui, pal, app, 40.0, 9).clicked() {
-                        action = Some(CardAction::OpenDetails);
-                    }
-
-                    let right_area_w = {
-                        let mut w: f32 = 26.0; // GitHub link icon
-                        if app.is_running() {
-                            w += 68.0;
-                        }
-                        if app.status() != AppStatus::UpToDate {
-                            w += 78.0;
-                        }
-                        w.min((inner.width() * 0.45).max(80.0))
-                    };
-                    let title_w = (inner.width() - 40.0 - 11.0 - right_area_w - 8.0).max(100.0);
-
-                    ui.allocate_ui_with_layout(
-                        Vec2::new(title_w, 40.0),
-                        Layout::top_down(Align::LEFT),
-                        |ui| {
-                            ui.add_space(1.0);
-                            ui.spacing_mut().item_spacing.y = 2.0;
-                            let title_resp = ui
-                                .add(
-                                    egui::Label::new(
-                                        RichText::new(app.meta.full_name)
-                                            .font(font_semibold(14.5))
-                                            .color(pal.text_primary),
-                                    )
-                                    .truncate()
-                                    .sense(Sense::click()),
-                                )
-                                .on_hover_cursor(CursorIcon::PointingHand)
-                                .on_hover_text("View details and release notes");
-                            if title_resp.clicked() {
-                                action = Some(CardAction::OpenDetails);
-                            }
-                            ui.add(
-                                egui::Label::new(
-                                    RichText::new(format_discipline(app.meta.discipline))
-                                        .font(font_regular(11.5))
-                                        .color(pal.text_muted),
-                                )
-                                .truncate(),
-                            );
-                        },
+                    ui.spacing_mut().item_spacing.x = 7.0;
+                    accent_pill(ui, pal, &format!("LAB {}", app.meta.index_label), accent);
+                    ui.add(
+                        egui::Label::new(
+                            RichText::new(app.meta.discipline)
+                                .font(font_mono(9.5))
+                                .color(pal.text_muted),
+                        )
+                        .truncate(),
                     );
 
-                    ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                        ui.spacing_mut().item_spacing.x = 5.0;
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.spacing_mut().item_spacing.x = 4.0;
                         if icon_only_button(
                             ui,
                             pal,
                             BtnTone::Ghost,
                             VectorIcon::External,
-                            24.0,
-                            12.0,
+                            22.0,
+                            11.5,
                         )
                         .on_hover_text(format!("Open {}", app.meta.github_repo))
                         .clicked()
                         {
                             open_url_or_folder(app.meta.github_url);
                         }
-                        if app.status() != AppStatus::UpToDate {
-                            render_status_pill(ui, pal, app.status());
-                        }
                         if app.is_running() {
-                            status_pill(ui, pal, "Running", pal.ok);
+                            status_pill(ui, pal, "RUNNING", pal.ok);
                         }
                     });
                 });
 
-                ui.add_space(8.0);
+                ui.add_space(10.0);
 
-                // Tagline
-                ui.add(
-                    egui::Label::new(
-                        RichText::new(app.meta.tagline)
-                            .font(font_regular(12.5))
-                            .color(pal.text_secondary),
-                    )
-                    .truncate(),
-                );
+                // Icon housing + Two-tone Title + Tagline + Engine
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 12.0;
+                    if paint_app_icon_tile(ui, pal, app, 54.0, 11).clicked() {
+                        action = Some(CardAction::OpenDetails);
+                    }
 
-                ui.add_space(4.0);
+                    let text_w = (inner.width() - 54.0 - 12.0).max(120.0);
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(text_w, 58.0),
+                        Layout::top_down(Align::LEFT),
+                        |ui| {
+                            ui.spacing_mut().item_spacing.y = 2.0;
+                            if render_two_tone_title(ui, pal, app.meta, accent, 16.5).clicked() {
+                                action = Some(CardAction::OpenDetails);
+                            }
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(app.meta.tagline)
+                                        .font(font_regular(12.2))
+                                        .color(pal.text_secondary),
+                                )
+                                .truncate(),
+                            );
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(app.meta.engine_label)
+                                        .font(font_mono(10.5))
+                                        .color(pal.text_muted),
+                                )
+                                .truncate(),
+                            )
+                            .on_hover_text(app.meta.engine_label);
+                        },
+                    );
+                });
 
-                // Engine spec
-                ui.add(
-                    egui::Label::new(
-                        RichText::new(app.meta.engine_label)
-                            .font(font_mono(11.0))
-                            .color(pal.text_muted),
-                    )
-                    .truncate(),
-                )
-                .on_hover_text(app.meta.engine_label);
+                ui.add_space(10.0);
 
-                ui.add_space(6.0);
-
-                // Version summary + ChimSim installed variant tag or Error
+                // Status badge + Version summary + Error
                 if let AppPhase::Error(err_msg) = &app.phase {
-                    ui.add(
-                        egui::Label::new(
-                            RichText::new(err_msg)
-                                .font(font_regular(11.5))
-                                .color(pal.err),
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 6.0;
+                        render_status_pill(ui, pal, app.status());
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(err_msg)
+                                    .font(font_regular(11.0))
+                                    .color(pal.err),
+                            )
+                            .truncate(),
                         )
-                        .truncate(),
-                    )
-                    .on_hover_text(err_msg);
+                        .on_hover_text(err_msg);
+                    });
                 } else {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 8.0;
+                        render_status_pill(ui, pal, app.status());
                         let summary = format_version_summary(
                             app.installed.as_ref(),
                             app.release.as_ref(),
@@ -3210,7 +3245,7 @@ fn render_app_card(
                         };
                         ui.add(
                             egui::Label::new(
-                                RichText::new(summary).font(font_mono(11.5)).color(sum_color),
+                                RichText::new(summary).font(font_mono(11.0)).color(sum_color),
                             )
                             .truncate(),
                         );
@@ -3266,7 +3301,7 @@ fn render_app_card(
                                                 ui.label(
                                                     RichText::new(format!("{}%", pct))
                                                         .font(font_mono(11.0))
-                                                        .color(pal.text_primary),
+                                                        .color(accent),
                                                 );
                                             },
                                         );
@@ -3274,7 +3309,7 @@ fn render_app_card(
                                 });
                                 let frac = (*total > 0)
                                     .then(|| (*downloaded as f32 / *total as f32).clamp(0.0, 1.0));
-                                paint_progress_bar(ui, pal, prog_w, 6.0, frac, pal.primary);
+                                paint_progress_bar(ui, pal, prog_w, 6.0, frac, accent);
                             },
                         );
 
@@ -3300,7 +3335,7 @@ fn render_app_card(
                             |ui| {
                                 ui.spacing_mut().item_spacing.y = 5.0;
                                 ui.label(
-                                    RichText::new("Installing binary...")
+                                    RichText::new("DEPLOYING BINARY...")
                                         .font(font_mono(11.0))
                                         .color(pal.busy),
                                 );
@@ -3320,7 +3355,7 @@ fn render_app_card(
                             (footer_rect.width() - more_w - variant_w - gaps).max(90.0);
 
                         let (label, tone, act, disabled) =
-                            primary_action_spec(app, chimsim_variant, false);
+                            primary_action_spec(pal, app, chimsim_variant, false);
                         let lead_icon = match act {
                             CardAction::Launch => Some(VectorIcon::Play),
                             CardAction::InstallOrUpdate if !disabled => Some(VectorIcon::Download),
@@ -3368,18 +3403,61 @@ fn render_app_card(
     action
 }
 
+fn render_two_tone_title(
+    ui: &mut egui::Ui,
+    pal: &Palette,
+    meta: &AppMeta,
+    accent: Color32,
+    size: f32,
+) -> Response {
+    let mut job = egui::text::LayoutJob::default();
+    job.append(
+        meta.title_prefix,
+        0.0,
+        egui::TextFormat {
+            font_id: font_semibold(size),
+            color: pal.text_primary,
+            ..Default::default()
+        },
+    );
+    job.append(
+        meta.title_accent,
+        0.0,
+        egui::TextFormat {
+            font_id: font_semibold(size),
+            color: accent,
+            ..Default::default()
+        },
+    );
+    ui.add(egui::Label::new(job).truncate().sense(Sense::click()))
+        .on_hover_cursor(CursorIcon::PointingHand)
+        .on_hover_text("View details and release notes")
+}
+
 fn primary_action_spec(
+    pal: &Palette,
     app: &AppRuntime,
     chimsim_variant: ChimSimVariant,
     compact: bool,
 ) -> (String, BtnTone, CardAction, bool) {
+    let accent = pal.app_accent(app.meta.accent_rgb);
     let checking = matches!(app.phase, AppPhase::Checking);
     match app.status() {
         AppStatus::NotInstalled => {
             if checking {
-                ("Checking...".to_string(), BtnTone::Secondary, CardAction::Check, true)
+                (
+                    "Syncing...".to_string(),
+                    BtnTone::Secondary,
+                    CardAction::Check,
+                    true,
+                )
             } else {
-                ("Install".to_string(), BtnTone::Primary, CardAction::InstallOrUpdate, false)
+                (
+                    if compact { "Install" } else { "Install Lab" }.to_string(),
+                    BtnTone::Primary,
+                    CardAction::InstallOrUpdate,
+                    false,
+                )
             }
         }
         AppStatus::UpdateAvailable => {
@@ -3400,7 +3478,12 @@ fn primary_action_spec(
         ),
         _ if app.has_variant_mismatch(chimsim_variant) => {
             if checking {
-                ("Checking...".to_string(), BtnTone::Secondary, CardAction::Check, true)
+                (
+                    "Syncing...".to_string(),
+                    BtnTone::Secondary,
+                    CardAction::Check,
+                    true,
+                )
             } else {
                 (
                     format!("Install {}", variant_short_label(chimsim_variant)),
@@ -3410,7 +3493,12 @@ fn primary_action_spec(
                 )
             }
         }
-        _ => ("Launch".to_string(), BtnTone::Primary, CardAction::Launch, false),
+        _ => (
+            if compact { "Launch" } else { "Launch Lab" }.to_string(),
+            BtnTone::Accent(accent),
+            CardAction::Launch,
+            false,
+        ),
     }
 }
 
@@ -3468,13 +3556,13 @@ fn render_overflow_menu_btn(
     let mut picked = None;
     let variant_mismatch = app.has_variant_mismatch(chimsim_variant);
     let install_label = if app.installed.is_none() {
-        "Install".to_string()
+        "Install Lab".to_string()
     } else if app.has_update() {
         "Install Update".to_string()
     } else if variant_mismatch {
         format!("Install {}", variant_short_label(chimsim_variant))
     } else {
-        "Reinstall".to_string()
+        "Reinstall / Repair".to_string()
     };
 
     egui::popup_below_widget(
@@ -3538,7 +3626,7 @@ fn render_empty_state(ui: &mut egui::Ui, pal: &Palette) {
             ui.set_width(ui.available_width());
             ui.vertical_centered(|ui| {
                 ui.label(
-                    RichText::new("No applications match the current filter")
+                    RichText::new("No physics instruments match the current filter.")
                         .font(font_semibold(14.0))
                         .color(pal.text_primary),
                 );
@@ -3553,8 +3641,68 @@ fn render_empty_state(ui: &mut egui::Ui, pal: &Palette) {
 }
 
 // ---------------------------------------------------------------------------
-// Styled primitives & vector icons
+// Styled primitives, physics backdrop, & vector icons
 // ---------------------------------------------------------------------------
+
+fn paint_physics_backdrop(painter: &egui::Painter, rect: Rect, pal: &Palette) {
+    let minor = 44.0_f32;
+    let major = minor * 4.0_f32;
+
+    let mut x = (rect.min.x / minor).ceil() * minor;
+    while x < rect.max.x {
+        let is_major = ((x - rect.min.x).abs() % major) < minor * 0.5;
+        painter.line_segment(
+            [Pos2::new(x, rect.min.y), Pos2::new(x, rect.max.y)],
+            Stroke::new(
+                1.0_f32,
+                if is_major {
+                    pal.grid_major
+                } else {
+                    pal.grid_minor
+                },
+            ),
+        );
+        x += minor;
+    }
+
+    let mut y = (rect.min.y / minor).ceil() * minor;
+    while y < rect.max.y {
+        let is_major = ((y - rect.min.y).abs() % major) < minor * 0.5;
+        painter.line_segment(
+            [Pos2::new(rect.min.x, y), Pos2::new(rect.max.x, y)],
+            Stroke::new(
+                1.0_f32,
+                if is_major {
+                    pal.grid_major
+                } else {
+                    pal.grid_minor
+                },
+            ),
+        );
+        y += minor;
+    }
+}
+
+fn paint_physics_emblem(painter: &egui::Painter, rect: Rect, accent: Color32, core: Color32) {
+    let c = rect.center();
+    let rx = rect.width() * 0.44;
+    let ry = rect.height() * 0.18;
+    for angle in [0.45_f32, -0.45_f32, 1.57_f32] {
+        let (sa, ca) = angle.sin_cos();
+        let mut pts = Vec::with_capacity(25);
+        for i in 0..=24 {
+            let t = (i as f32 / 24.0) * TAU;
+            let px = rx * t.cos();
+            let py = ry * t.sin();
+            pts.push(Pos2::new(c.x + px * ca - py * sa, c.y + px * sa + py * ca));
+        }
+        painter.add(egui::Shape::line(
+            pts,
+            Stroke::new(1.3_f32, accent.gamma_multiply(0.9)),
+        ));
+    }
+    painter.circle_filled(c, 3.2_f32, core);
+}
 
 fn paint_app_icon_tile(
     ui: &mut egui::Ui,
@@ -3576,13 +3724,13 @@ fn paint_icon_box(
     radius: u8,
 ) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
-    let accent = Color32::from_rgb(accent_rgb[0], accent_rgb[1], accent_rgb[2]);
-    let bg = pal.blend(
-        pal.bg_inset,
-        accent,
-        if pal.theme.is_dark() { 0.11 } else { 0.08 },
-    );
-    let border = pal.blend(pal.border, accent, 0.30);
+    let accent = pal.app_accent(accent_rgb);
+    let bg = if pal.theme.is_dark() {
+        Color32::from_rgb(10, 14, 22)
+    } else {
+        pal.blend(pal.bg_inset, accent, 0.08)
+    };
+    let border = accent.gamma_multiply(0.5);
     ui.painter().rect(
         rect,
         CornerRadius::same(radius),
@@ -3591,7 +3739,7 @@ fn paint_icon_box(
         StrokeKind::Inside,
     );
     if let Some(t) = tex {
-        let pad = (size * 0.14).round();
+        let pad = (size * 0.08).round().max(2.0);
         ui.painter().image(
             t.id(),
             rect.shrink(pad),
@@ -3602,36 +3750,60 @@ fn paint_icon_box(
     resp
 }
 
+fn accent_pill(ui: &mut egui::Ui, pal: &Palette, label: &str, color: Color32) {
+    let galley = ui
+        .painter()
+        .layout_no_wrap(label.to_string(), font_mono(10.0), color);
+    let w = galley.size().x + 14.0;
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 19.0), Sense::hover());
+    let bg = pal.blend(
+        pal.bg_surface,
+        color,
+        if pal.theme.is_dark() { 0.18 } else { 0.12 },
+    );
+    ui.painter().rect(
+        rect,
+        CornerRadius::same(5),
+        bg,
+        Stroke::new(1.0_f32, color.gamma_multiply(0.55)),
+        StrokeKind::Inside,
+    );
+    ui.painter().galley(
+        Pos2::new(
+            rect.center().x - galley.size().x * 0.5,
+            rect.center().y - galley.size().y * 0.5,
+        ),
+        galley,
+        color,
+    );
+}
+
 fn render_status_pill(ui: &mut egui::Ui, pal: &Palette, status: AppStatus) {
     match status {
-        AppStatus::UpToDate => {}
-        AppStatus::UpdateAvailable => status_pill(ui, pal, "Update", pal.warn),
-        AppStatus::NotInstalled => status_pill(ui, pal, "Available", pal.text_muted),
-        AppStatus::Downloading => status_pill(ui, pal, "Downloading", pal.busy),
-        AppStatus::Installing => status_pill(ui, pal, "Installing", pal.busy),
-        AppStatus::Error => status_pill(ui, pal, "Error", pal.err),
+        AppStatus::UpToDate => status_pill(ui, pal, "OPERATIONAL", pal.ok),
+        AppStatus::UpdateAvailable => status_pill(ui, pal, "UPDATE READY", pal.warn),
+        AppStatus::NotInstalled => status_pill(ui, pal, "AVAILABLE", pal.info),
+        AppStatus::Downloading => status_pill(ui, pal, "STREAMING", pal.busy),
+        AppStatus::Installing => status_pill(ui, pal, "DEPLOYING", pal.busy),
+        AppStatus::Error => status_pill(ui, pal, "SYNC ERROR", pal.err),
     }
 }
 
 fn status_pill(ui: &mut egui::Ui, pal: &Palette, label: &str, color: Color32) {
     let galley = ui
         .painter()
-        .layout_no_wrap(label.to_string(), font_medium(10.5), color);
+        .layout_no_wrap(label.to_string(), font_mono(9.5), color);
     let w = 8.0 + 5.5 + 5.0 + galley.size().x + 8.0;
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 22.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 21.0), Sense::hover());
     let bg = pal.blend(
         pal.bg_surface,
         color,
-        if pal.theme.is_dark() { 0.14 } else { 0.11 },
+        if pal.theme.is_dark() { 0.15 } else { 0.11 },
     );
-    let border = pal.blend(
-        pal.border,
-        color,
-        if pal.theme.is_dark() { 0.35 } else { 0.28 },
-    );
+    let border = color.gamma_multiply(0.45);
     ui.painter().rect(
         rect,
-        CornerRadius::same(5),
+        CornerRadius::same(9),
         bg,
         Stroke::new(1.0_f32, border),
         StrokeKind::Inside,
@@ -3651,14 +3823,14 @@ fn status_pill(ui: &mut egui::Ui, pal: &Palette, label: &str, color: Color32) {
 fn inline_mono_badge(ui: &mut egui::Ui, pal: &Palette, label: &str) {
     let galley = ui
         .painter()
-        .layout_no_wrap(label.to_string(), font_mono(10.0), pal.text_muted);
+        .layout_no_wrap(label.to_string(), font_mono(10.0), pal.primary);
     let w = galley.size().x + 10.0;
     let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 18.0), Sense::hover());
     ui.painter().rect(
         rect,
         CornerRadius::same(4),
-        pal.bg_inset,
-        Stroke::new(1.0_f32, pal.border_subtle),
+        pal.blend(pal.bg_inset, pal.primary, 0.14),
+        Stroke::new(1.0_f32, pal.primary.gamma_multiply(0.4)),
         StrokeKind::Inside,
     );
     ui.painter().galley(
@@ -3667,8 +3839,88 @@ fn inline_mono_badge(ui: &mut egui::Ui, pal: &Palette, label: &str) {
             rect.center().y - galley.size().y * 0.5,
         ),
         galley,
-        pal.text_muted,
+        pal.primary,
     );
+}
+
+fn filter_tab_button(
+    ui: &mut egui::Ui,
+    pal: &Palette,
+    label: &str,
+    count: usize,
+    active: bool,
+    accent: Color32,
+    highlight_warn: bool,
+) -> Response {
+    let fg = if active {
+        pal.primary_fg
+    } else if highlight_warn {
+        pal.warn
+    } else {
+        pal.text_secondary
+    };
+    let label_galley = ui
+        .painter()
+        .layout_no_wrap(label.to_string(), font_medium(12.0), fg);
+    let count_str = count.to_string();
+    let count_galley = ui.painter().layout_no_wrap(
+        count_str,
+        font_mono(10.5),
+        if active {
+            pal.primary_fg
+        } else if highlight_warn {
+            pal.warn
+        } else {
+            pal.text_muted
+        },
+    );
+    let pill_w = (count_galley.size().x + 10.0).max(18.0);
+    let w = 10.0 + label_galley.size().x + 6.0 + pill_w + 8.0;
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 28.0), Sense::click());
+    let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
+
+    let (fill, stroke) = if active {
+        (accent, Stroke::NONE)
+    } else if resp.hovered() {
+        (pal.bg_control_hover, Stroke::new(1.0_f32, pal.border))
+    } else {
+        (pal.bg_control, Stroke::new(1.0_f32, pal.border_subtle))
+    };
+    ui.painter().rect(
+        rect,
+        CornerRadius::same(6),
+        fill,
+        stroke,
+        StrokeKind::Inside,
+    );
+
+    let label_pos = Pos2::new(
+        rect.min.x + 10.0,
+        rect.center().y - label_galley.size().y * 0.5,
+    );
+    let label_w = label_galley.size().x;
+    ui.painter().galley(label_pos, label_galley, fg);
+
+    let pill_rect = Rect::from_center_size(
+        Pos2::new(rect.min.x + 10.0 + label_w + 6.0 + pill_w * 0.5, rect.center().y),
+        Vec2::new(pill_w, 17.0),
+    );
+    let pill_bg = if active {
+        Color32::from_black_alpha(42)
+    } else if highlight_warn {
+        pal.blend(pal.bg_inset, pal.warn, 0.24)
+    } else {
+        pal.bg_inset
+    };
+    ui.painter()
+        .rect_filled(pill_rect, CornerRadius::same(4), pill_bg);
+    let count_pos = Pos2::new(
+        pill_rect.center().x - count_galley.size().x * 0.5,
+        pill_rect.center().y - count_galley.size().y * 0.5,
+    );
+    ui.painter().galley(count_pos, count_galley, pal.text_muted);
+
+    resp
 }
 
 fn view_switcher(ui: &mut egui::Ui, pal: &Palette, current: ViewMode) -> Option<ViewMode> {
@@ -3690,7 +3942,7 @@ fn view_switcher(ui: &mut egui::Ui, pal: &Palette, current: ViewMode) -> Option<
         outer,
         CornerRadius::same(7),
         pal.bg_inset,
-        Stroke::new(1.0_f32, pal.border_subtle),
+        Stroke::new(1.0_f32, pal.border),
         StrokeKind::Inside,
     );
 
@@ -3704,22 +3956,22 @@ fn view_switcher(ui: &mut egui::Ui, pal: &Palette, current: ViewMode) -> Option<
             .on_hover_cursor(CursorIcon::PointingHand);
         let active = current == mode;
         let fg = if active {
-            pal.text_primary
+            pal.primary_fg
         } else {
             pal.text_secondary
         };
-        let (fill, stroke) = if active {
-            (pal.bg_surface, Stroke::new(1.0_f32, pal.border))
+        let fill = if active {
+            pal.primary
         } else if resp.hovered() {
-            (pal.bg_control, Stroke::NONE)
+            pal.bg_control_hover
         } else {
-            (Color32::TRANSPARENT, Stroke::NONE)
+            Color32::TRANSPARENT
         };
         ui.painter().rect(
             seg_rect,
             CornerRadius::same(5),
             fill,
-            stroke,
+            Stroke::NONE,
             StrokeKind::Inside,
         );
         let ir = Rect::from_center_size(
@@ -3746,86 +3998,6 @@ fn view_switcher(ui: &mut egui::Ui, pal: &Palette, current: ViewMode) -> Option<
     chosen
 }
 
-fn filter_tab_button(
-    ui: &mut egui::Ui,
-    pal: &Palette,
-    label: &str,
-    count: usize,
-    active: bool,
-    highlight_warn: bool,
-) -> Response {
-    let label_galley = ui.painter().layout_no_wrap(
-        label.to_string(),
-        font_medium(12.0),
-        if active {
-            pal.text_primary
-        } else if highlight_warn {
-            pal.warn
-        } else {
-            pal.text_secondary
-        },
-    );
-    let count_str = count.to_string();
-    let count_galley = ui.painter().layout_no_wrap(
-        count_str,
-        font_mono(10.5),
-        if active {
-            pal.text_primary
-        } else if highlight_warn {
-            pal.warn
-        } else {
-            pal.text_muted
-        },
-    );
-    let pill_w = (count_galley.size().x + 10.0).max(18.0);
-    let w = 10.0 + label_galley.size().x + 6.0 + pill_w + 8.0;
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 26.0), Sense::click());
-    let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
-
-    let (fill, stroke) = if active {
-        (pal.bg_surface, Stroke::new(1.0_f32, pal.border))
-    } else if resp.hovered() {
-        (pal.bg_control, Stroke::NONE)
-    } else {
-        (Color32::TRANSPARENT, Stroke::NONE)
-    };
-    ui.painter().rect(
-        rect,
-        CornerRadius::same(5),
-        fill,
-        stroke,
-        StrokeKind::Inside,
-    );
-
-    let label_pos = Pos2::new(
-        rect.min.x + 10.0,
-        rect.center().y - label_galley.size().y * 0.5,
-    );
-    let label_w = label_galley.size().x;
-    ui.painter().galley(label_pos, label_galley, pal.text_primary);
-
-    let pill_rect = Rect::from_center_size(
-        Pos2::new(rect.min.x + 10.0 + label_w + 6.0 + pill_w * 0.5, rect.center().y),
-        Vec2::new(pill_w, 17.0),
-    );
-    let pill_bg = if highlight_warn && !active {
-        pal.blend(pal.bg_inset, pal.warn, 0.22)
-    } else if active {
-        pal.bg_inset
-    } else {
-        pal.tint(pal.border, 110)
-    };
-    ui.painter()
-        .rect_filled(pill_rect, CornerRadius::same(4), pill_bg);
-    let count_pos = Pos2::new(
-        pill_rect.center().x - count_galley.size().x * 0.5,
-        pill_rect.center().y - count_galley.size().y * 0.5,
-    );
-    ui.painter().galley(count_pos, count_galley, pal.text_muted);
-
-    resp
-}
-
 fn segmented_btn(
     ui: &mut egui::Ui,
     pal: &Palette,
@@ -3834,7 +4006,7 @@ fn segmented_btn(
     active: bool,
 ) -> Response {
     let fg = if active {
-        pal.text_primary
+        pal.primary_fg
     } else {
         pal.text_secondary
     };
@@ -3846,18 +4018,18 @@ fn segmented_btn(
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 26.0), Sense::click());
     let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
 
-    let (fill, stroke) = if active {
-        (pal.bg_surface, Stroke::new(1.0_f32, pal.border))
+    let fill = if active {
+        pal.primary
     } else if resp.hovered() {
-        (pal.bg_control, Stroke::NONE)
+        pal.bg_control_hover
     } else {
-        (Color32::TRANSPARENT, Stroke::NONE)
+        Color32::TRANSPARENT
     };
     ui.painter().rect(
         rect,
         CornerRadius::same(5),
         fill,
-        stroke,
+        Stroke::NONE,
         StrokeKind::Inside,
     );
 
@@ -3877,7 +4049,7 @@ fn segmented_btn(
 
 fn segmented_btn_full(ui: &mut egui::Ui, pal: &Palette, label: &str, active: bool) -> Response {
     let fg = if active {
-        pal.text_primary
+        pal.primary_fg
     } else {
         pal.text_secondary
     };
@@ -3888,18 +4060,18 @@ fn segmented_btn_full(ui: &mut egui::Ui, pal: &Palette, label: &str, active: boo
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 28.0), Sense::click());
     let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
 
-    let (fill, stroke) = if active {
-        (pal.bg_surface, Stroke::new(1.0_f32, pal.border))
+    let fill = if active {
+        pal.primary
     } else if resp.hovered() {
-        (pal.bg_control, Stroke::NONE)
+        pal.bg_control_hover
     } else {
-        (Color32::TRANSPARENT, Stroke::NONE)
+        Color32::TRANSPARENT
     };
     ui.painter().rect(
         rect,
         CornerRadius::same(5),
         fill,
-        stroke,
+        Stroke::NONE,
         StrokeKind::Inside,
     );
     ui.painter().galley(
@@ -3964,7 +4136,13 @@ fn icon_label_button_sized(
         resp.on_hover_cursor(CursorIcon::PointingHand)
     };
 
-    let (fill, border, fg) = button_colors(pal, tone, resp.hovered(), resp.is_pointer_button_down_on(), disabled);
+    let (fill, border, fg) = button_colors(
+        pal,
+        tone,
+        resp.hovered(),
+        resp.is_pointer_button_down_on(),
+        disabled,
+    );
     ui.painter().rect(
         rect,
         CornerRadius::same(6),
@@ -4090,7 +4268,7 @@ fn chip_button(ui: &mut egui::Ui, pal: &Palette, label: &str, mono: bool) -> Res
         rect,
         CornerRadius::same(5),
         fill,
-        Stroke::new(1.0_f32, pal.border_subtle),
+        Stroke::new(1.0_f32, pal.border),
         StrokeKind::Inside,
     );
     ui.painter().galley(
@@ -4119,7 +4297,7 @@ fn menu_row(
         let hover_bg = if danger {
             pal.blend(pal.bg_surface, pal.err, 0.16)
         } else {
-            pal.bg_control
+            pal.bg_control_hover
         };
         ui.painter()
             .rect_filled(rect, CornerRadius::same(5), hover_bg);
@@ -4213,9 +4391,7 @@ fn button_colors(
     }
     match tone {
         BtnTone::Primary => {
-            let bg = if active {
-                pal.primary_hover
-            } else if hovered {
+            let bg = if hovered || active {
                 pal.primary_hover
             } else {
                 pal.primary
@@ -4230,13 +4406,26 @@ fn button_colors(
             };
             (bg, bg, pal.warn_fg)
         }
+        BtnTone::Accent(accent) => {
+            let base_t = if pal.theme.is_dark() { 0.16 } else { 0.12 };
+            let hover_t = if pal.theme.is_dark() { 0.28 } else { 0.20 };
+            let t = if active || hovered { hover_t } else { base_t };
+            let bg = pal.blend(pal.bg_surface, accent, t);
+            let border = accent.gamma_multiply(if hovered || active { 0.90 } else { 0.58 });
+            let fg = if pal.theme.is_dark() {
+                pal.text_primary
+            } else {
+                pal.blend(accent, pal.text_primary, 0.35)
+            };
+            (bg, border, fg)
+        }
         BtnTone::DangerSubtle => {
             let bg = pal.blend(
                 pal.bg_surface,
                 pal.err,
-                if hovered || active { 0.22 } else { 0.12 },
+                if hovered || active { 0.24 } else { 0.14 },
             );
-            let border = pal.blend(pal.border, pal.err, if hovered { 0.55 } else { 0.35 });
+            let border = pal.blend(pal.border, pal.err, if hovered { 0.65 } else { 0.42 });
             (bg, border, pal.err)
         }
         BtnTone::Secondary => {
@@ -4284,7 +4473,8 @@ fn paint_progress_bar(
 
     match fraction {
         Some(f) => {
-            let fill_w = (rect.width() * f.clamp(0.0, 1.0)).max(if f > 0.0 { height } else { 0.0 });
+            let fill_w =
+                (rect.width() * f.clamp(0.0, 1.0)).max(if f > 0.0 { height } else { 0.0 });
             if fill_w > 0.0 {
                 let fill_rect =
                     Rect::from_min_size(rect.min, Vec2::new(fill_w.min(rect.width()), rect.height()));
@@ -4401,7 +4591,6 @@ fn paint_vector_icon(
         VectorIcon::Theme => {
             let rad = r * 0.76;
             painter.circle_stroke(c, rad, stroke);
-            // Half-filled left hemisphere using polygon
             let mut pts = Vec::with_capacity(14);
             for k in 0..=12 {
                 let a = PI * 0.5 + (k as f32 / 12.0) * PI;
@@ -4495,24 +4684,34 @@ fn paint_vector_icon(
     }
 }
 
-fn table_header_cell(ui: &mut egui::Ui, pal: &Palette, title: &str, width: f32) {
-    ui.allocate_ui_with_layout(
-        Vec2::new(width, 16.0),
-        Layout::left_to_right(Align::Center),
-        |ui| {
-            ui.label(
-                RichText::new(title)
-                    .font(font_semibold(10.5))
-                    .color(pal.text_muted),
-            );
-        },
-    );
+fn table_cell(
+    ui: &mut egui::Ui,
+    width: f32,
+    height: f32,
+    layout: Layout,
+    add_contents: impl FnOnce(&mut egui::Ui),
+) {
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(layout));
+    child.set_clip_rect(rect);
+    add_contents(&mut child);
 }
 
-fn modal_frame(pal: &Palette) -> Frame {
+fn table_header_cell(ui: &mut egui::Ui, pal: &Palette, title: &str, width: f32) {
+    table_cell(ui, width, 16.0, Layout::left_to_right(Align::Center), |ui| {
+        ui.label(
+            RichText::new(title)
+                .font(font_mono(10.0))
+                .strong()
+                .color(pal.text_muted),
+        );
+    });
+}
+
+fn modal_frame(pal: &Palette, accent: Color32) -> Frame {
     Frame::new()
         .fill(pal.bg_surface)
-        .stroke(Stroke::new(1.0_f32, pal.border_strong))
+        .stroke(Stroke::new(1.0_f32, pal.blend(pal.border_strong, accent, 0.45)))
         .corner_radius(CornerRadius::same(12))
         .inner_margin(Margin::same(22))
         .shadow(Shadow {
@@ -4541,8 +4740,8 @@ fn draw_divider(ui: &mut egui::Ui, pal: &Palette) {
 
 fn alert_box(ui: &mut egui::Ui, pal: &Palette, color: Color32, text: &str) {
     Frame::new()
-        .fill(pal.blend(pal.bg_surface, color, 0.12))
-        .stroke(Stroke::new(1.0_f32, pal.blend(pal.border, color, 0.42)))
+        .fill(pal.blend(pal.bg_surface, color, 0.14))
+        .stroke(Stroke::new(1.0_f32, pal.blend(pal.border, color, 0.50)))
         .corner_radius(CornerRadius::same(7))
         .inner_margin(Margin::symmetric(12, 8))
         .show(ui, |ui| {
@@ -4705,29 +4904,37 @@ fn configure_fonts(ctx: &egui::Context) {
 
     let mut regular_stack = base_prop.clone();
     if let Some(bytes) = load_first_font(regular_candidates) {
-        defs.font_data
-            .insert("sys_regular".to_string(), Arc::new(FontData::from_owned(bytes)));
+        defs.font_data.insert(
+            "sys_regular".to_string(),
+            Arc::new(FontData::from_owned(bytes)),
+        );
         regular_stack.insert(0, "sys_regular".to_string());
     }
 
     let mut medium_stack = regular_stack.clone();
     if let Some(bytes) = load_first_font(medium_candidates) {
-        defs.font_data
-            .insert("sys_medium".to_string(), Arc::new(FontData::from_owned(bytes)));
+        defs.font_data.insert(
+            "sys_medium".to_string(),
+            Arc::new(FontData::from_owned(bytes)),
+        );
         medium_stack.insert(0, "sys_medium".to_string());
     }
 
     let mut semibold_stack = medium_stack.clone();
     if let Some(bytes) = load_first_font(semibold_candidates) {
-        defs.font_data
-            .insert("sys_semibold".to_string(), Arc::new(FontData::from_owned(bytes)));
+        defs.font_data.insert(
+            "sys_semibold".to_string(),
+            Arc::new(FontData::from_owned(bytes)),
+        );
         semibold_stack.insert(0, "sys_semibold".to_string());
     }
 
     let mut mono_stack = base_mono;
     if let Some(bytes) = load_first_font(mono_candidates) {
-        defs.font_data
-            .insert("sys_mono".to_string(), Arc::new(FontData::from_owned(bytes)));
+        defs.font_data.insert(
+            "sys_mono".to_string(),
+            Arc::new(FontData::from_owned(bytes)),
+        );
         mono_stack.insert(0, "sys_mono".to_string());
     }
 
@@ -4793,7 +5000,7 @@ fn apply_visuals(ctx: &egui::Context, pal: &Palette) {
 
     vis.widgets.hovered.bg_fill = pal.bg_control_hover;
     vis.widgets.hovered.weak_bg_fill = pal.bg_control_hover;
-    vis.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, pal.border_strong);
+    vis.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, pal.primary);
     vis.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, pal.text_primary);
 
     vis.widgets.active.bg_fill = pal.bg_control_active;
@@ -4803,7 +5010,7 @@ fn apply_visuals(ctx: &egui::Context, pal: &Palette) {
 
     vis.widgets.open.bg_fill = pal.bg_control_hover;
     vis.widgets.open.weak_bg_fill = pal.bg_control_hover;
-    vis.widgets.open.bg_stroke = Stroke::new(1.0_f32, pal.border_strong);
+    vis.widgets.open.bg_stroke = Stroke::new(1.0_f32, pal.primary);
     vis.widgets.open.fg_stroke = Stroke::new(1.0_f32, pal.text_primary);
 
     style.visuals = vis;
@@ -4827,26 +5034,6 @@ fn load_png_texture(ctx: &egui::Context, name: &str, bytes: &[u8]) -> Option<Tex
     Some(ctx.load_texture(name, color, TextureOptions::LINEAR))
 }
 
-fn format_discipline(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len());
-    let mut cap_next = true;
-    for ch in raw.chars() {
-        if ch.is_ascii_alphanumeric() {
-            if cap_next {
-                out.push(ch.to_ascii_uppercase());
-                cap_next = false;
-            } else {
-                out.push(ch.to_ascii_lowercase());
-            }
-        } else {
-            out.push(ch);
-            cap_next = true;
-        }
-    }
-    // Restore common short acronyms
-    out.replace("4d ", "4D ")
-}
-
 fn variant_short_label(v: ChimSimVariant) -> &'static str {
     match v {
         ChimSimVariant::Ai => "AI",
@@ -4856,10 +5043,10 @@ fn variant_short_label(v: ChimSimVariant) -> &'static str {
 
 fn sort_order_label(order: SortOrder) -> &'static str {
     match order {
-        SortOrder::Suite => "Suite Order",
+        SortOrder::Suite => "Lab index",
         SortOrder::Name => "Name",
         SortOrder::Status => "Status",
-        SortOrder::ReleaseDate => "Release Date",
+        SortOrder::ReleaseDate => "Release date",
     }
 }
 
@@ -4895,9 +5082,28 @@ fn format_version_summary(
         }
         (Some(i), None) => format!("v{}", i.version),
         (None, Some(r)) => format!("v{} · {}", r.version, format_bytes(r.asset_size)),
-        (None, None) if matches!(phase, AppPhase::Checking) => "Checking...".to_string(),
+        (None, None) if matches!(phase, AppPhase::Checking) => "Querying release...".to_string(),
         (None, None) => "Not installed".to_string(),
     }
+}
+
+fn refresh_install_if_stale(
+    apps: &mut HashMap<AppId, AppRuntime>,
+    state: &mut LauncherState,
+    id: AppId,
+) -> bool {
+    let stale = apps.get(&id).is_none_or(|e| match &e.installed {
+        None => true,
+        Some(inst) => !is_executable_file(&inst.path),
+    });
+    if !stale {
+        return false;
+    }
+    let detected = detect_app(id.meta(), state);
+    if let Some(entry) = apps.get_mut(&id) {
+        entry.installed = detected;
+    }
+    true
 }
 
 fn finish_app_run(
@@ -4947,7 +5153,7 @@ fn build_dir_presets() -> Vec<DirPreset> {
 }
 
 fn grid_column_count(avail: f32, gap: f32) -> usize {
-    const MIN_CARD_WIDTH: f32 = 320.0;
+    const MIN_CARD_WIDTH: f32 = 330.0;
     if !avail.is_finite() || avail <= MIN_CARD_WIDTH {
         return 1;
     }
@@ -5047,14 +5253,14 @@ mod tests {
 
     fn sample_release() -> ReleaseInfo {
         ReleaseInfo {
-            tag_name: "v0.9.0".to_string(),
-            version: "0.9.0".to_string(),
-            title: "v0.9.0".to_string(),
+            tag_name: "v0.10.1".to_string(),
+            version: "0.10.1".to_string(),
+            title: "v0.10.1".to_string(),
             notes: "- Added new simulator\n- Improved performance".to_string(),
-            published_at: "2026-12-11T18:00:00Z".to_string(),
-            html_url: "https://github.com/polychroms/physim-laucher/releases/tag/v0.9.0"
+            published_at: "2026-12-12T12:00:00Z".to_string(),
+            html_url: "https://github.com/polychroms/physim-laucher/releases/tag/v0.10.1"
                 .to_string(),
-            asset_name: "Physim_Launcher-0.9.0-x86_64.AppImage".to_string(),
+            asset_name: "Physim_Launcher-0.10.1-x86_64.AppImage".to_string(),
             download_url: String::new(),
             asset_size: 4 * 1024 * 1024,
             expected_sha256: None,
@@ -5126,7 +5332,7 @@ mod tests {
         assert_eq!(
             sync_button_mode(
                 &SelfUpdatePhase::Ready {
-                    version: "0.9.0".to_string(),
+                    version: "0.10.1".to_string(),
                     target: PathBuf::from("/tmp/launcher")
                 },
                 true,
@@ -5191,8 +5397,8 @@ mod tests {
         let mut runtime = AppRuntime {
             meta: AppId::ChimSim.meta(),
             installed: Some(DetectedInstall {
-                version: "0.3.2".to_string(),
-                path: PathBuf::from("/tmp/ChimSim-v0.3.2-linux-x86_64-ai.AppImage"),
+                version: "0.7.0".to_string(),
+                path: PathBuf::from("/tmp/ChimSim-v0.7.0-linux-x86_64-ai.AppImage"),
                 kind: InstallKind::AppImage,
                 writable: true,
                 shadowed_paths: Vec::new(),
@@ -5213,23 +5419,59 @@ mod tests {
     }
 
     #[test]
-    fn format_discipline_produces_clean_title_case() {
-        assert_eq!(format_discipline("FLUID DYNAMICS"), "Fluid Dynamics");
-        assert_eq!(
-            format_discipline("4D GEOMETRY & CALCULUS"),
-            "4D Geometry & Calculus"
+    fn refresh_install_if_stale_recovers_moved_executable() {
+        let dir = std::env::temp_dir().join(format!("physim_test_stale_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let bin = dir.join(AppId::ChimSim.meta().exe_name());
+        std::fs::write(&bin, b"#!/bin/sh\nexit 0\n").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+
+        let mut state = LauncherState::default();
+        state.settings.install_dir = dir.clone();
+
+        let stale_path = dir.join("ChimSim-v0.7.0-linux-x86_64-ai.AppImage");
+        let mut apps = HashMap::new();
+        apps.insert(
+            AppId::ChimSim,
+            AppRuntime {
+                meta: AppId::ChimSim.meta(),
+                installed: Some(DetectedInstall {
+                    version: "0.7.0".to_string(),
+                    path: stale_path.clone(),
+                    kind: InstallKind::AppImage,
+                    writable: true,
+                    shadowed_paths: Vec::new(),
+                    sha256_verified: false,
+                    variant: Some(ChimSimVariant::Ai),
+                }),
+                release: None,
+                phase: AppPhase::Idle,
+                cancel: None,
+                running_count: 0,
+                icon: None,
+            },
         );
+        assert!(!is_executable_file(&stale_path));
+        assert!(refresh_install_if_stale(&mut apps, &mut state, AppId::ChimSim));
         assert_eq!(
-            format_discipline("COMPUTATIONAL CHEMISTRY"),
-            "Computational Chemistry"
+            apps[&AppId::ChimSim].installed.as_ref().map(|i| &i.path),
+            Some(&bin)
         );
+        assert!(!refresh_install_if_stale(&mut apps, &mut state, AppId::ChimSim));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn headless_egui_renders_all_themes_views_and_modals() {
         let ctx = egui::Context::default();
         let mut app = LauncherApp::new(&ctx);
-        app.initial_check_triggered = true; // skip network during unit test
+        app.initial_check_triggered = true;
         app.self_update = SelfUpdatePhase::Available(sample_release());
         if let Some(chim) = app.apps.get_mut(&AppId::ChimSim) {
             chim.release = Some(sample_release());
