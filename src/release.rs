@@ -27,6 +27,17 @@ pub struct ReleaseInfo {
     pub source_label: String,
 }
 
+#[derive(Clone, Debug)]
+pub struct ChangelogEntry {
+    pub tag_name: String,
+    pub version: String,
+    pub title: String,
+    pub body: String,
+    pub published_at: String,
+    pub html_url: String,
+    pub prerelease: bool,
+}
+
 #[derive(Deserialize)]
 struct GithubAsset {
     name: String,
@@ -45,6 +56,10 @@ struct GithubRelease {
     published_at: String,
     #[serde(default)]
     html_url: String,
+    #[serde(default)]
+    draft: bool,
+    #[serde(default)]
+    prerelease: bool,
     #[serde(default)]
     assets: Vec<GithubAsset>,
 }
@@ -242,20 +257,13 @@ pub fn launcher_candidate_assets(
     }
 }
 
-fn fetch_from_github_api(
-    target: &ReleaseTarget<'_>,
-    candidates_fn: &dyn Fn(&str, &str, &str) -> Vec<String>,
-) -> Result<ReleaseInfo, String> {
+fn github_api_get_json(api_url: &str) -> Result<String, String> {
     let now = now_epoch_secs();
     if now < API_RATE_LIMIT_UNTIL.load(Ordering::Relaxed) {
         return Err("GitHub API rate limit cached".to_string());
     }
-    let api_url = format!(
-        "https://api.github.com/repos/{}/releases/latest",
-        target.github_repo
-    );
     let resp = shared_agent()
-        .get(&api_url)
+        .get(api_url)
         .timeout(Duration::from_secs(20))
         .set("Accept", "application/vnd.github+json")
         .call()
@@ -270,9 +278,19 @@ fn fetch_from_github_api(
             }
             format!("GitHub API failed: {}", e)
         })?;
-    let body = resp
-        .into_string()
-        .map_err(|e| format!("Invalid GitHub response: {}", e))?;
+    resp.into_string()
+        .map_err(|e| format!("Invalid GitHub response: {}", e))
+}
+
+fn fetch_from_github_api(
+    target: &ReleaseTarget<'_>,
+    candidates_fn: &dyn Fn(&str, &str, &str) -> Vec<String>,
+) -> Result<ReleaseInfo, String> {
+    let api_url = format!(
+        "https://api.github.com/repos/{}/releases/latest",
+        target.github_repo
+    );
+    let body = github_api_get_json(&api_url)?;
     let rel: GithubRelease =
         serde_json::from_str(&body).map_err(|e| format!("Invalid GitHub JSON: {}", e))?;
 
@@ -413,6 +431,41 @@ pub fn fetch_latest_release_with_variant(
     fetch_latest_for_target(&target, &|tag, os, arch| {
         candidate_asset_names_with_variant(meta.id, tag, os, arch, prefer_appimage, chimsim_variant)
     })
+}
+
+pub fn parse_changelog_json(body: &str, full_name: &str) -> Result<Vec<ChangelogEntry>, String> {
+    let releases: Vec<GithubRelease> =
+        serde_json::from_str(body).map_err(|e| format!("Invalid GitHub JSON: {}", e))?;
+    Ok(releases
+        .into_iter()
+        .filter(|r| !r.draft)
+        .map(|r| {
+            let version = normalize_version(&r.tag_name);
+            let title = if r.name.trim().is_empty() {
+                format!("{} {}", full_name, r.tag_name)
+            } else {
+                r.name.trim().to_string()
+            };
+            ChangelogEntry {
+                tag_name: r.tag_name,
+                version,
+                title,
+                body: r.body.trim().to_string(),
+                published_at: r.published_at,
+                html_url: r.html_url,
+                prerelease: r.prerelease,
+            }
+        })
+        .collect())
+}
+
+pub fn fetch_changelog(meta: &AppMeta) -> Result<Vec<ChangelogEntry>, String> {
+    let api_url = format!(
+        "https://api.github.com/repos/{}/releases?per_page=20",
+        meta.github_repo
+    );
+    let body = github_api_get_json(&api_url)?;
+    parse_changelog_json(&body, meta.full_name)
 }
 
 pub fn fetch_launcher_release(prefer_appimage: bool) -> Result<ReleaseInfo, String> {
@@ -637,5 +690,24 @@ deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef  rssim-v0.10.0-
             launcher_candidate_assets("v0.4.0", "macos", "aarch64", false)[0],
             "physim-launcher-macos-arm64.tar.gz"
         );
+    }
+
+    #[test]
+    fn parse_changelog_json_filters_drafts_and_defaults_title() {
+        let sample = r#"[
+            {"tag_name":"v1.2.0","name":"Release 1.2","body":"  - Fixed bug  ","published_at":"2026-12-10T10:00:00Z","html_url":"https://github.com/a/b/releases/tag/v1.2.0","draft":false,"prerelease":false,"assets":[]},
+            {"tag_name":"v1.3.0-draft","name":"Draft","body":"wip","draft":true,"prerelease":false,"assets":[]},
+            {"tag_name":"v1.1.0-rc1","name":"","body":"RC notes","published_at":"2026-12-01T10:00:00Z","html_url":"https://github.com/a/b/releases/tag/v1.1.0-rc1","draft":false,"prerelease":true,"assets":[]}
+        ]"#;
+        let entries = parse_changelog_json(sample, "TestApp").unwrap();
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0].tag_name, "v1.2.0");
+        assert_eq!(entries[0].version, "1.2.0");
+        assert_eq!(entries[0].title, "Release 1.2");
+        assert_eq!(entries[0].body, "- Fixed bug");
+        assert!(!entries[0].prerelease);
+        assert_eq!(entries[1].tag_name, "v1.1.0-rc1");
+        assert_eq!(entries[1].title, "TestApp v1.1.0-rc1");
+        assert!(entries[1].prerelease);
     }
 }

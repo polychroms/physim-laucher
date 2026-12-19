@@ -7,8 +7,9 @@ use crate::installer::{
     self_update_writable, uninstall_app, DetectedInstall,
 };
 use crate::release::{
-    download_and_verify, fetch_launcher_release, fetch_latest_release_with_variant, ReleaseInfo,
-    LAUNCHER_GITHUB_REPO, LAUNCHER_VERSION,
+    download_and_verify, fetch_changelog, fetch_launcher_release,
+    fetch_latest_release_with_variant, ChangelogEntry, ReleaseInfo, LAUNCHER_GITHUB_REPO,
+    LAUNCHER_VERSION,
 };
 use crate::state::{
     default_install_dir, home_dir, load_state, now_epoch_secs, save_state, ChimSimVariant,
@@ -111,6 +112,10 @@ enum WorkerEvent {
         id: AppId,
         result: Result<ReleaseInfo, String>,
     },
+    ChangelogFinished {
+        id: AppId,
+        result: Result<Vec<ChangelogEntry>, String>,
+    },
     DownloadProgress {
         id: AppId,
         downloaded: u64,
@@ -147,10 +152,18 @@ struct Banner {
     is_error: bool,
 }
 
+enum ChangelogState {
+    Idle,
+    Loading,
+    Loaded(Vec<ChangelogEntry>),
+    Error(String),
+}
+
 struct AppRuntime {
     meta: &'static AppMeta,
     installed: Option<DetectedInstall>,
     release: Option<ReleaseInfo>,
+    changelog: ChangelogState,
     phase: AppPhase,
     cancel: Option<Arc<AtomicBool>>,
     running_count: usize,
@@ -446,6 +459,7 @@ impl LauncherApp {
                     meta,
                     installed,
                     release: None,
+                    changelog: ChangelogState::Idle,
                     phase: AppPhase::Idle,
                     cancel: None,
                     running_count: 0,
@@ -553,6 +567,39 @@ impl LauncherApp {
             let _ = tx.send(WorkerEvent::CheckFinished { id, result });
             ctx_bg.request_repaint();
         });
+    }
+
+    fn spawn_fetch_changelog(&mut self, ctx: &egui::Context, id: AppId, force: bool) {
+        let Some(entry) = self.apps.get_mut(&id) else {
+            return;
+        };
+        if matches!(entry.changelog, ChangelogState::Loading) {
+            return;
+        }
+        if !force && matches!(entry.changelog, ChangelogState::Loaded(_)) {
+            return;
+        }
+        entry.changelog = ChangelogState::Loading;
+        let meta = entry.meta;
+        let tx = self.tx.clone();
+        let ctx_bg = ctx.clone();
+
+        std::thread::spawn(move || {
+            let result = fetch_changelog(meta);
+            let _ = tx.send(WorkerEvent::ChangelogFinished { id, result });
+            ctx_bg.request_repaint();
+        });
+    }
+
+    fn open_details(&mut self, ctx: &egui::Context, id: AppId) {
+        self.modal = Some(ActiveModal::Details(id));
+        if self
+            .apps
+            .get(&id)
+            .is_some_and(|e| matches!(e.changelog, ChangelogState::Idle | ChangelogState::Error(_)))
+        {
+            self.spawn_fetch_changelog(ctx, id, true);
+        }
     }
 
     fn spawn_install_or_update(&mut self, ctx: &egui::Context, id: AppId) {
@@ -825,19 +872,31 @@ impl LauncherApp {
                 }
             }
             CardAction::Uninstall => self.uninstall_app_id(id),
-            CardAction::OpenDetails => self.modal = Some(ActiveModal::Details(id)),
+            CardAction::OpenDetails => self.open_details(ctx, id),
             CardAction::SetChimSimVariant(v) => self.set_chimsim_variant(ctx, v),
         }
     }
 
     fn drain_events(&mut self, ctx: &egui::Context) {
         let mut settled = false;
+        let mut refetch_changelog = Vec::new();
         while let Ok(ev) = self.rx.try_recv() {
             match ev {
                 WorkerEvent::CheckFinished { id, result } => {
                     if let Some(entry) = self.apps.get_mut(&id) {
                         match result {
                             Ok(rel) => {
+                                let stale_changelog = matches!(
+                                    &entry.changelog,
+                                    ChangelogState::Loaded(entries)
+                                        if !entries.iter().any(|e| e.tag_name == rel.tag_name)
+                                );
+                                if stale_changelog {
+                                    entry.changelog = ChangelogState::Idle;
+                                    if self.modal == Some(ActiveModal::Details(id)) {
+                                        refetch_changelog.push(id);
+                                    }
+                                }
                                 entry.release = Some(rel);
                                 entry.phase = AppPhase::Idle;
                                 self.state.last_check_epoch = Some(now_epoch_secs());
@@ -845,6 +904,15 @@ impl LauncherApp {
                             }
                             Err(e) => entry.phase = AppPhase::Error(e),
                         }
+                    }
+                    settled = true;
+                }
+                WorkerEvent::ChangelogFinished { id, result } => {
+                    if let Some(entry) = self.apps.get_mut(&id) {
+                        entry.changelog = match result {
+                            Ok(entries) => ChangelogState::Loaded(entries),
+                            Err(e) => ChangelogState::Error(e),
+                        };
                     }
                     settled = true;
                 }
@@ -983,6 +1051,9 @@ impl LauncherApp {
         }
         if settled && !self.any_busy() {
             trim_heap();
+        }
+        for id in refetch_changelog {
+            self.spawn_fetch_changelog(ctx, id, true);
         }
     }
 
@@ -1894,8 +1965,9 @@ impl LauncherApp {
                         continue;
                     };
                     let accent = pal.app_accent(app.meta.accent_rgb);
-                    let (row_rect, _) =
-                        ui.allocate_exact_size(Vec2::new(avail_w, 56.0), Sense::hover());
+                    let (row_rect, row_resp) =
+                        ui.allocate_exact_size(Vec2::new(avail_w, 56.0), Sense::click());
+                    let row_resp = row_resp.on_hover_cursor(CursorIcon::PointingHand);
                     let row_hovered = ui.rect_contains_pointer(row_rect);
                     if row_hovered {
                         let cr = if idx + 1 == ids.len() {
@@ -2178,6 +2250,9 @@ impl LauncherApp {
                                 );
                             });
                         });
+                    if pending.is_none() && row_resp.clicked() {
+                        pending = Some((id, CardAction::OpenDetails));
+                    }
                 }
             });
 
@@ -2210,11 +2285,22 @@ impl LauncherApp {
         let release = app.release.clone();
         let phase = app.phase.clone();
         let icon = app.icon.clone();
+        let changelog_loading = matches!(app.changelog, ChangelogState::Loading);
+        let changelog_loaded = match &app.changelog {
+            ChangelogState::Loaded(entries) => Some(entries.clone()),
+            _ => None,
+        };
+        let changelog_error = match &app.changelog {
+            ChangelogState::Error(e) => Some(e.clone()),
+            _ => None,
+        };
         let chimsim_variant = self.state.settings.chimsim_variant;
         let variant_mismatch = app.has_variant_mismatch(chimsim_variant);
 
-        let modal_w = (ctx.screen_rect().width() - 48.0).clamp(380.0, 620.0);
+        let modal_w = (ctx.screen_rect().width() - 48.0).clamp(400.0, 720.0);
+        let changelog_max_h = (ctx.screen_rect().height() - 430.0).clamp(160.0, 320.0);
         let mut close_requested = false;
+        let mut refresh_changelog = false;
         let mut action: Option<CardAction> = None;
 
         let modal_resp = Modal::new(Id::new("details_modal"))
@@ -2394,38 +2480,213 @@ impl LauncherApp {
                         spec_row_text(ui, pal, "Engine", meta.engine_label, true, &mut first);
                     });
 
-                if let Some(rel) = release.as_ref().filter(|r| !r.notes.trim().is_empty()) {
-                    ui.add_space(14.0);
-                    let heading = if rel.title.trim().is_empty() {
-                        "Release Notes".to_string()
-                    } else {
-                        format!("Release Notes  ·  {}", rel.title.trim())
-                    };
+                ui.add_space(14.0);
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 8.0;
                     ui.label(
-                        RichText::new(heading)
-                            .font(font_semibold(12.0))
-                            .color(pal.text_secondary),
+                        RichText::new("Changelog")
+                            .font(font_semibold(12.5))
+                            .color(pal.text_primary),
                     );
-                    ui.add_space(6.0);
-                    Frame::new()
-                        .fill(pal.bg_inset)
-                        .stroke(Stroke::new(1.0_f32, pal.border))
-                        .corner_radius(CornerRadius::same(8))
-                        .inner_margin(Margin::same(12))
-                        .show(ui, |ui| {
-                            ui.set_width(ui.available_width());
-                            egui::ScrollArea::vertical()
-                                .id_salt("details_release_notes")
-                                .max_height(145.0)
-                                .show(ui, |ui| {
-                                    ui.label(
-                                        RichText::new(rel.notes.trim())
-                                            .font(font_regular(12.0))
-                                            .color(pal.text_secondary),
-                                    );
-                                });
-                        });
-                }
+                    if changelog_loading {
+                        ui.label(
+                            RichText::new("Loading releases...")
+                                .font(font_mono(10.5))
+                                .color(pal.busy),
+                        );
+                    } else if let Some(entries) = &changelog_loaded {
+                        ui.label(
+                            RichText::new(format!(
+                                "{} {}",
+                                entries.len(),
+                                if entries.len() == 1 {
+                                    "release"
+                                } else {
+                                    "releases"
+                                }
+                            ))
+                            .font(font_mono(10.5))
+                            .color(pal.text_muted),
+                        );
+                    }
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        let resp = icon_only_button(
+                            ui,
+                            pal,
+                            BtnTone::Ghost,
+                            VectorIcon::Sync,
+                            24.0,
+                            12.0,
+                        )
+                        .on_hover_text("Refresh changelog from GitHub");
+                        if resp.clicked() && !changelog_loading {
+                            refresh_changelog = true;
+                        }
+                    });
+                });
+                ui.add_space(6.0);
+                Frame::new()
+                    .fill(pal.bg_inset)
+                    .stroke(Stroke::new(1.0_f32, pal.border))
+                    .corner_radius(CornerRadius::same(8))
+                    .inner_margin(Margin::same(12))
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        egui::ScrollArea::vertical()
+                            .id_salt(("details_changelog", meta.slug))
+                            .max_height(changelog_max_h)
+                            .auto_shrink([false, true])
+                            .show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                if let Some(entries) =
+                                    changelog_loaded.as_ref().filter(|e| !e.is_empty())
+                                {
+                                    let latest_tag = release
+                                        .as_ref()
+                                        .map(|r| r.tag_name.as_str())
+                                        .or_else(|| {
+                                            entries
+                                                .iter()
+                                                .find(|e| !e.prerelease)
+                                                .map(|e| e.tag_name.as_str())
+                                        });
+                                    for (idx, entry) in entries.iter().enumerate() {
+                                        if idx > 0 {
+                                            ui.add_space(10.0);
+                                            draw_divider(ui, pal);
+                                            ui.add_space(10.0);
+                                        }
+                                        let is_latest = latest_tag == Some(entry.tag_name.as_str());
+                                        let is_installed = installed
+                                            .as_ref()
+                                            .is_some_and(|i| i.version == entry.version);
+                                        ui.horizontal(|ui| {
+                                            ui.spacing_mut().item_spacing.x = 6.0;
+                                            ui.label(
+                                                RichText::new(&entry.tag_name)
+                                                    .font(font_semibold(12.5))
+                                                    .color(if is_latest {
+                                                        accent
+                                                    } else {
+                                                        pal.text_primary
+                                                    }),
+                                            );
+                                            if is_latest {
+                                                accent_pill(ui, pal, "LATEST", accent);
+                                            }
+                                            if is_installed {
+                                                status_pill(ui, pal, "INSTALLED", pal.ok);
+                                            }
+                                            if entry.prerelease {
+                                                accent_pill(ui, pal, "PRE-RELEASE", pal.warn);
+                                            }
+                                            let show_title = entry.title != entry.tag_name
+                                                && entry.title
+                                                    != format!(
+                                                        "{} {}",
+                                                        meta.full_name, entry.tag_name
+                                                    );
+                                            ui.with_layout(
+                                                Layout::right_to_left(Align::Center),
+                                                |ui| {
+                                                    ui.spacing_mut().item_spacing.x = 6.0;
+                                                    if validate_https_url(&entry.html_url).is_ok()
+                                                        && icon_only_button(
+                                                            ui,
+                                                            pal,
+                                                            BtnTone::Ghost,
+                                                            VectorIcon::External,
+                                                            20.0,
+                                                            11.0,
+                                                        )
+                                                        .on_hover_text("Open release on GitHub")
+                                                        .clicked()
+                                                    {
+                                                        open_url_or_folder(&entry.html_url);
+                                                    }
+                                                    let date =
+                                                        format_release_date(&entry.published_at);
+                                                    if !date.is_empty() {
+                                                        ui.label(
+                                                            RichText::new(date)
+                                                                .font(font_mono(10.5))
+                                                                .color(pal.text_muted),
+                                                        );
+                                                    }
+                                                    if show_title {
+                                                        ui.with_layout(
+                                                            Layout::left_to_right(Align::Center),
+                                                            |ui| {
+                                                                ui.add(
+                                                                    egui::Label::new(
+                                                                        RichText::new(&entry.title)
+                                                                            .font(font_medium(11.5))
+                                                                            .color(pal.text_secondary),
+                                                                    )
+                                                                    .truncate(),
+                                                                );
+                                                            },
+                                                        );
+                                                    }
+                                                },
+                                            );
+                                        });
+                                        ui.add_space(4.0);
+                                        if entry.body.trim().is_empty() {
+                                            ui.label(
+                                                RichText::new("No release notes provided.")
+                                                    .font(font_regular(11.5))
+                                                    .color(pal.text_muted),
+                                            );
+                                        } else {
+                                            render_markdown_notes(ui, pal, accent, &entry.body);
+                                        }
+                                    }
+                                } else {
+                                    if let Some(err) = &changelog_error {
+                                        alert_box(
+                                            ui,
+                                            pal,
+                                            pal.warn,
+                                            &format!("Full changelog unavailable: {}", err),
+                                        );
+                                        if release
+                                            .as_ref()
+                                            .is_some_and(|r| !r.notes.trim().is_empty())
+                                        {
+                                            ui.add_space(8.0);
+                                        }
+                                    }
+                                    if let Some(rel) =
+                                        release.as_ref().filter(|r| !r.notes.trim().is_empty())
+                                    {
+                                        ui.label(
+                                            RichText::new(if rel.title.trim().is_empty() {
+                                                rel.tag_name.as_str()
+                                            } else {
+                                                rel.title.trim()
+                                            })
+                                            .font(font_semibold(12.5))
+                                            .color(accent),
+                                        );
+                                        ui.add_space(4.0);
+                                        render_markdown_notes(ui, pal, accent, rel.notes.trim());
+                                    } else if changelog_loading {
+                                        ui.label(
+                                            RichText::new("Fetching release history from GitHub...")
+                                                .font(font_regular(12.0))
+                                                .color(pal.text_muted),
+                                        );
+                                    } else if changelog_error.is_none() {
+                                        ui.label(
+                                            RichText::new("No changelog entries published yet.")
+                                                .font(font_regular(12.0))
+                                                .color(pal.text_muted),
+                                        );
+                                    }
+                                }
+                            });
+                    });
 
                 ui.add_space(16.0);
                 draw_divider(ui, pal);
@@ -2585,6 +2846,9 @@ impl LauncherApp {
 
         if close_requested || modal_resp.should_close() {
             self.modal = None;
+        }
+        if refresh_changelog {
+            self.spawn_fetch_changelog(ctx, id, true);
         }
         if let Some(act) = action {
             self.handle_card_action(ctx, id, act);
@@ -3083,7 +3347,9 @@ fn render_app_card(
     let accent = pal.app_accent(app.meta.accent_rgb);
 
     ui.allocate_ui(Vec2::new(width, height), |ui| {
-        let (card_rect, _) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
+        let (card_rect, card_resp) =
+            ui.allocate_exact_size(Vec2::new(width, height), Sense::click());
+        let card_resp = card_resp.on_hover_cursor(CursorIcon::PointingHand);
         let hovered = ui.rect_contains_pointer(card_rect);
 
         let border_color = if app.has_update() {
@@ -3398,6 +3664,10 @@ fn render_app_card(
                 }
             },
         );
+
+        if action.is_none() && card_resp.clicked() {
+            action = Some(CardAction::OpenDetails);
+        }
     });
 
     action
@@ -4750,6 +5020,113 @@ fn alert_box(ui: &mut egui::Ui, pal: &Palette, color: Color32, text: &str) {
         });
 }
 
+fn render_markdown_notes(ui: &mut egui::Ui, pal: &Palette, accent: Color32, text: &str) {
+    ui.spacing_mut().item_spacing.y = 3.0;
+    for raw_line in text.lines() {
+        let trimmed = raw_line.trim();
+        if trimmed.is_empty() {
+            ui.add_space(4.0);
+            continue;
+        }
+
+        if let Some(heading) = trimmed
+            .strip_prefix("#### ")
+            .or_else(|| trimmed.strip_prefix("### "))
+            .or_else(|| trimmed.strip_prefix("## "))
+            .or_else(|| trimmed.strip_prefix("# "))
+        {
+            ui.add_space(4.0);
+            ui.label(
+                RichText::new(heading.trim())
+                    .font(font_semibold(12.0))
+                    .color(pal.text_primary),
+            );
+            continue;
+        }
+
+        let leading_spaces = raw_line.chars().take_while(|c| *c == ' ').count();
+        if let Some(item) = trimmed
+            .strip_prefix("- ")
+            .or_else(|| trimmed.strip_prefix("* "))
+            .or_else(|| trimmed.strip_prefix("• "))
+        {
+            let indent = (leading_spaces / 2).min(2) as f32 * 12.0;
+            ui.horizontal_top(|ui| {
+                if indent > 0.0 {
+                    ui.add_space(indent);
+                }
+                ui.spacing_mut().item_spacing.x = 6.0;
+                ui.label(
+                    RichText::new("•")
+                        .font(font_semibold(12.0))
+                        .color(accent),
+                );
+                let mut job = egui::text::LayoutJob::default();
+                append_inline_markdown(&mut job, item.trim(), pal, accent);
+                ui.add(egui::Label::new(job).wrap());
+            });
+            continue;
+        }
+
+        let mut job = egui::text::LayoutJob::default();
+        append_inline_markdown(&mut job, trimmed, pal, accent);
+        ui.add(egui::Label::new(job).wrap());
+    }
+}
+
+fn append_inline_markdown(
+    job: &mut egui::text::LayoutJob,
+    mut input: &str,
+    pal: &Palette,
+    accent: Color32,
+) {
+    let regular = egui::TextFormat {
+        font_id: font_regular(12.0),
+        color: pal.text_secondary,
+        ..Default::default()
+    };
+    let bold = egui::TextFormat {
+        font_id: font_semibold(12.0),
+        color: pal.text_primary,
+        ..Default::default()
+    };
+    let code = egui::TextFormat {
+        font_id: font_mono(11.2),
+        color: accent,
+        background: pal.bg_surface,
+        ..Default::default()
+    };
+
+    while !input.is_empty() {
+        let next_bold = input.find("**");
+        let next_code = input.find('`');
+        let next = match (next_bold, next_code) {
+            (Some(b), Some(c)) if b < c => Some((b, "**")),
+            (Some(_), Some(c)) => Some((c, "`")),
+            (Some(b), None) => Some((b, "**")),
+            (None, Some(c)) => Some((c, "`")),
+            (None, None) => None,
+        };
+        let Some((pos, delim)) = next else {
+            job.append(input, 0.0, regular.clone());
+            break;
+        };
+        if pos > 0 {
+            job.append(&input[..pos], 0.0, regular.clone());
+        }
+        let rest = &input[pos + delim.len()..];
+        if let Some(end) = rest.find(delim) {
+            let inner = &rest[..end];
+            let fmt = if delim == "**" { &bold } else { &code };
+            job.append(inner, 0.0, fmt.clone());
+            input = &rest[end + delim.len()..];
+        } else {
+            job.append(delim, 0.0, regular.clone());
+            input = rest;
+        }
+    }
+}
+
 fn spec_row_text(
     ui: &mut egui::Ui,
     pal: &Palette,
@@ -5360,6 +5737,7 @@ mod tests {
                 meta: AppId::ChimSim.meta(),
                 installed: None,
                 release: None,
+                changelog: ChangelogState::Idle,
                 phase: AppPhase::Idle,
                 cancel: None,
                 running_count: 2,
@@ -5406,6 +5784,7 @@ mod tests {
                 variant: Some(ChimSimVariant::Ai),
             }),
             release: None,
+            changelog: ChangelogState::Idle,
             phase: AppPhase::Idle,
             cancel: None,
             running_count: 0,
@@ -5451,6 +5830,7 @@ mod tests {
                     variant: Some(ChimSimVariant::Ai),
                 }),
                 release: None,
+                changelog: ChangelogState::Idle,
                 phase: AppPhase::Idle,
                 cancel: None,
                 running_count: 0,
@@ -5475,6 +5855,26 @@ mod tests {
         app.self_update = SelfUpdatePhase::Available(sample_release());
         if let Some(chim) = app.apps.get_mut(&AppId::ChimSim) {
             chim.release = Some(sample_release());
+            chim.changelog = ChangelogState::Loaded(vec![
+                ChangelogEntry {
+                    tag_name: "v0.7.0".to_string(),
+                    version: "0.7.0".to_string(),
+                    title: "ChimSim v0.7.0".to_string(),
+                    body: "## Highlights\n- **Fast** solver using `checked-rational`\n- Fixed edge case".to_string(),
+                    published_at: "2026-12-12T12:00:00Z".to_string(),
+                    html_url: "https://github.com/polychroms/ChimSim/releases/tag/v0.7.0".to_string(),
+                    prerelease: false,
+                },
+                ChangelogEntry {
+                    tag_name: "v0.6.0-rc1".to_string(),
+                    version: "0.6.0-rc1".to_string(),
+                    title: "Preview".to_string(),
+                    body: "Unmatched **bold and `code".to_string(),
+                    published_at: "2026-12-01T12:00:00Z".to_string(),
+                    html_url: "https://github.com/polychroms/ChimSim/releases/tag/v0.6.0-rc1".to_string(),
+                    prerelease: true,
+                },
+            ]);
             chim.running_count = 1;
         }
 
@@ -5497,5 +5897,14 @@ mod tests {
 
         app.modal = Some(ActiveModal::Settings);
         let _ = ctx.run(input, |ctx| app.render_frame(ctx));
+    }
+
+    #[test]
+    fn append_inline_markdown_parses_bold_and_code() {
+        let pal = Palette::for_theme(ResolvedTheme::Obsidian);
+        let mut job = egui::text::LayoutJob::default();
+        append_inline_markdown(&mut job, "Added **GPU** via `wgpu` & unmatched **tail", &pal, pal.primary);
+        assert_eq!(job.text, "Added GPU via wgpu & unmatched **tail");
+        assert!(job.sections.len() >= 5);
     }
 }
