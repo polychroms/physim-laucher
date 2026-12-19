@@ -2298,7 +2298,7 @@ impl LauncherApp {
         let variant_mismatch = app.has_variant_mismatch(chimsim_variant);
 
         let modal_w = (ctx.screen_rect().width() - 48.0).clamp(400.0, 720.0);
-        let changelog_max_h = (ctx.screen_rect().height() - 430.0).clamp(160.0, 320.0);
+        let body_max_h = (ctx.screen_rect().height() - 260.0).max(140.0);
         let mut close_requested = false;
         let mut refresh_changelog = false;
         let mut action: Option<CardAction> = None;
@@ -2342,11 +2342,25 @@ impl LauncherApp {
                 });
 
                 ui.add_space(12.0);
-                ui.label(
-                    RichText::new(meta.description)
-                        .font(font_regular(13.0))
-                        .color(pal.text_secondary),
-                );
+                egui::ScrollArea::vertical()
+                    .id_salt(("details_body", meta.slug))
+                    .max_height(body_max_h)
+                    .auto_shrink([false, true])
+                    .show(ui, |ui| {
+                        Frame::new()
+                            .inner_margin(Margin {
+                                left: 0,
+                                right: 10,
+                                top: 0,
+                                bottom: 0,
+                            })
+                            .show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                ui.label(
+                                    RichText::new(meta.description)
+                                        .font(font_regular(13.0))
+                                        .color(pal.text_secondary),
+                                );
 
                 if let AppPhase::Error(err_msg) = &phase {
                     ui.add_space(10.0);
@@ -2532,12 +2546,6 @@ impl LauncherApp {
                     .inner_margin(Margin::same(12))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
-                        egui::ScrollArea::vertical()
-                            .id_salt(("details_changelog", meta.slug))
-                            .max_height(changelog_max_h)
-                            .auto_shrink([false, true])
-                            .show(ui, |ui| {
-                                ui.set_width(ui.available_width());
                                 if let Some(entries) =
                                     changelog_loaded.as_ref().filter(|e| !e.is_empty())
                                 {
@@ -2685,10 +2693,11 @@ impl LauncherApp {
                                         );
                                     }
                                 }
+                    });
                             });
                     });
 
-                ui.add_space(16.0);
+                ui.add_space(12.0);
                 draw_divider(ui, pal);
                 ui.add_space(12.0);
 
@@ -5932,6 +5941,76 @@ mod tests {
             }
             assert!(seen > 0, "expected status pill text in {:?} view", view);
         }
+    }
+
+    #[test]
+    fn details_modal_stays_within_screen_height() {
+        let ctx = egui::Context::default();
+        let mut app = LauncherApp::new(&ctx);
+        app.initial_check_triggered = true;
+        if let Some(chim) = app.apps.get_mut(&AppId::ChimSim) {
+            chim.installed = Some(DetectedInstall {
+                version: "0.7.0".to_string(),
+                path: PathBuf::from("/home/user/.local/bin/chimsim"),
+                kind: InstallKind::Binary,
+                writable: true,
+                sha256_verified: false,
+                shadowed_paths: vec![PathBuf::from("/home/user/bin/chimsim")],
+                variant: Some(ChimSimVariant::Ai),
+            });
+            chim.release = Some(sample_release());
+            chim.changelog = ChangelogState::Loaded(
+                (0..10)
+                    .map(|i| ChangelogEntry {
+                        tag_name: format!("v0.7.{}", i),
+                        version: format!("0.7.{}", i),
+                        title: format!("Release {}", i),
+                        body: "## Highlights\n- Line one\n- Line two\n- Line three".to_string(),
+                        published_at: "2026-12-12T12:00:00Z".to_string(),
+                        html_url: "https://github.com/polychroms/ChimSim/releases".to_string(),
+                        prerelease: false,
+                    })
+                    .collect(),
+            );
+        }
+        app.modal = Some(ActiveModal::Details(AppId::ChimSim));
+
+        let pal = Palette::for_theme(ResolvedTheme::Obsidian);
+        let screen_h = 680.0;
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1080.0, screen_h))),
+            ..Default::default()
+        };
+        let mut output = Default::default();
+        for _ in 0..2 {
+            output = ctx.run(input.clone(), |ctx| {
+                app.render_details_modal(ctx, &pal, AppId::ChimSim);
+            });
+        }
+
+        let mut saw_header = false;
+        let mut saw_footer = false;
+        for clipped in output.shapes {
+            if let egui::epaint::Shape::Text(ref t) = clipped.shape {
+                let txt = t.galley.text();
+                if txt == "LAB 08" || txt == "Launch Lab" {
+                    let b = clipped.shape.visual_bounding_rect();
+                    assert!(
+                        b.min.y >= 22.0 && b.max.y <= screen_h - 22.0,
+                        "{} rect {:?} too close to/outside screen height {}",
+                        txt,
+                        b,
+                        screen_h
+                    );
+                    if txt == "LAB 08" {
+                        saw_header = true;
+                    } else {
+                        saw_footer = true;
+                    }
+                }
+            }
+        }
+        assert!(saw_header && saw_footer, "expected both header and footer visible");
     }
 
     #[test]
