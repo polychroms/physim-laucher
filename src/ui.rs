@@ -3401,7 +3401,7 @@ fn render_app_card(
                 .max_rect(body_rect)
                 .layout(Layout::top_down(Align::LEFT)),
             |ui| {
-                ui.set_clip_rect(body_rect);
+                ui.shrink_clip_rect(body_rect);
 
                 // Top instrument strip: colored LAB badge + discipline + GitHub link
                 ui.horizontal(|ui| {
@@ -4963,7 +4963,7 @@ fn table_cell(
 ) {
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(layout));
-    child.set_clip_rect(rect);
+    child.shrink_clip_rect(rect);
     add_contents(&mut child);
 }
 
@@ -5897,6 +5897,41 @@ mod tests {
 
         app.modal = Some(ActiveModal::Settings);
         let _ = ctx.run(input, |ctx| app.render_frame(ctx));
+    }
+
+    #[test]
+    fn card_and_table_pills_stay_clipped_above_bottom_bar() {
+        let ctx = egui::Context::default();
+        let mut app = LauncherApp::new(&ctx);
+        app.initial_check_triggered = true;
+        let screen_h = 460.0;
+        let bottom_bar_top = screen_h - 32.0;
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1180.0, screen_h))),
+            ..Default::default()
+        };
+
+        for view in [ViewMode::Grid, ViewMode::Table] {
+            app.state.settings.view = view;
+            let output = ctx.run(input.clone(), |ctx| app.render_frame(ctx));
+            let mut seen = 0usize;
+            for clipped in output.shapes {
+                if let egui::epaint::Shape::Text(ref t) = clipped.shape {
+                    let txt = t.galley.text();
+                    if txt == "AVAILABLE" || txt == "OPERATIONAL" {
+                        seen += 1;
+                        assert!(
+                            clipped.clip_rect.max.y <= bottom_bar_top + 0.5,
+                            "{:?} status pill clip_rect {:?} exceeded bottom bar top {}",
+                            view,
+                            clipped.clip_rect,
+                            bottom_bar_top
+                        );
+                    }
+                }
+            }
+            assert!(seen > 0, "expected status pill text in {:?} view", view);
+        }
     }
 
     #[test]
