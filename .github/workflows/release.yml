@@ -46,22 +46,31 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - name: Build release binary
-        run: cargo build --release --target ${{ matrix.target }}
+        run: |
+          cargo build --release --target ${{ matrix.target }}
+          cargo build --release --no-default-features --features cli --target ${{ matrix.target }} --bin physim-launcher-cli
       - name: Package tarball and AppImage
         run: |
           VER="${GITHUB_REF_NAME#v}"
           if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
             VER="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
           fi
-          mkdir -p dist/pkg AppDir/usr/bin AppDir/usr/share/applications \
+          mkdir -p dist/pkg dist/cli-pkg AppDir/usr/bin AppDir/usr/share/applications \
             AppDir/usr/share/icons/hicolor/256x256/apps AppDir/usr/share/icons/hicolor/scalable/apps
 
           BIN="target/${{ matrix.target }}/release/physim-launcher"
+          CLI_BIN="target/${{ matrix.target }}/release/physim-launcher-cli"
           cp "$BIN" dist/pkg/physim-launcher
           cp packaging/physim-launcher.desktop assets/physim-launcher.png assets/physim-launcher.svg README.md LICENSE dist/pkg/
           chmod 0755 dist/pkg/physim-launcher
           tar -C dist/pkg -czvf "dist/physim-launcher-linux-${{ matrix.appimage_arch }}.tar.gz" \
             physim-launcher physim-launcher.desktop physim-launcher.png physim-launcher.svg README.md LICENSE
+
+          cp "$CLI_BIN" dist/cli-pkg/physim-launcher-cli
+          cp README.md LICENSE dist/cli-pkg/
+          chmod 0755 dist/cli-pkg/physim-launcher-cli
+          tar -C dist/cli-pkg -czvf "dist/physim-launcher-cli-linux-${{ matrix.appimage_arch }}.tar.gz" \
+            physim-launcher-cli README.md LICENSE
 
           install -m 755 "$BIN" AppDir/usr/bin/physim-launcher
           install -m 755 packaging/AppRun AppDir/AppRun
@@ -84,6 +93,7 @@ jobs:
         with:
           files: |
             dist/physim-launcher-linux-${{ matrix.appimage_arch }}.tar.gz
+            dist/physim-launcher-cli-linux-${{ matrix.appimage_arch }}.tar.gz
             dist/Physim_Launcher-*-${{ matrix.appimage_arch }}.AppImage
 
   build-windows:
@@ -98,14 +108,18 @@ jobs:
       - name: Build release
         env:
           RUSTFLAGS: -C target-feature=+crt-static
-        run: cargo build --release
+        run: |
+          cargo build --release
+          cargo build --release --no-default-features --features cli --bin physim-launcher-cli
       - name: Package Windows ZIP and EXE
         shell: bash
         run: |
           mkdir -p dist
           cp target/release/physim-launcher.exe dist/
+          cp target/release/physim-launcher-cli.exe dist/
           cp README.md LICENSE dist/
           cd dist && 7z a physim-launcher-windows-x86_64.zip physim-launcher.exe README.md LICENSE
+          7z a physim-launcher-cli-windows-x86_64.zip physim-launcher-cli.exe README.md LICENSE
       - name: Upload Windows assets
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
@@ -113,6 +127,8 @@ jobs:
           files: |
             dist/physim-launcher-windows-x86_64.zip
             dist/physim-launcher.exe
+            dist/physim-launcher-cli-windows-x86_64.zip
+            dist/physim-launcher-cli.exe
 
   build-macos:
     name: Build macOS (${{ matrix.target }})
@@ -135,17 +151,26 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - name: Build release
-        run: cargo build --release --target ${{ matrix.target }}
+        run: |
+          cargo build --release --target ${{ matrix.target }}
+          cargo build --release --no-default-features --features cli --target ${{ matrix.target }} --bin physim-launcher-cli
       - name: Ad-hoc sign and package macOS tarball
         run: |
           mkdir -p dist
           cp target/${{ matrix.target }}/release/physim-launcher dist/physim-launcher
+          cp target/${{ matrix.target }}/release/physim-launcher-cli dist/physim-launcher-cli
           cp README.md LICENSE dist/
-          chmod 0755 dist/physim-launcher
+          chmod 0755 dist/physim-launcher dist/physim-launcher-cli
           codesign --force --sign - dist/physim-launcher
+          codesign --force --sign - dist/physim-launcher-cli
           COPYFILE_DISABLE=1 tar -C dist -czvf dist/${{ matrix.artifact }} physim-launcher README.md LICENSE
+          CLI_ARTIFACT="${{ matrix.artifact }}"
+          CLI_ARTIFACT="${CLI_ARTIFACT/physim-launcher-/physim-launcher-cli-}"
+          COPYFILE_DISABLE=1 tar -C dist -czvf "dist/${CLI_ARTIFACT}" physim-launcher-cli README.md LICENSE
       - name: Upload macOS asset
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          files: dist/${{ matrix.artifact }}
+          files: |
+            dist/${{ matrix.artifact }}
+            dist/physim-launcher-cli-macos-*.tar.gz

@@ -526,7 +526,13 @@ pub fn cleanup_old_self_binary() {
     }
 }
 
-pub fn apply_launcher_update(release: &ReleaseInfo, raw_bytes: &[u8]) -> Result<PathBuf, String> {
+fn apply_self_update_named(
+    slug: &str,
+    bin_name: &str,
+    exe_name: &str,
+    release: &ReleaseInfo,
+    raw_bytes: &[u8],
+) -> Result<PathBuf, String> {
     let (target_path, _) = resolve_self_target()?;
     if !is_user_writable(&target_path) {
         return Err(format!(
@@ -534,21 +540,45 @@ pub fn apply_launcher_update(release: &ReleaseInfo, raw_bytes: &[u8]) -> Result<
             target_path.display()
         ));
     }
+    let payload =
+        extract_payload_named(slug, bin_name, exe_name, &release.asset_name, raw_bytes)?;
+    validate_executable(&payload.binary)?;
+    write_atomic_file(&target_path, &payload.binary, 0o755)?;
+    Ok(target_path)
+}
+
+pub fn apply_launcher_update(release: &ReleaseInfo, raw_bytes: &[u8]) -> Result<PathBuf, String> {
     let exe_name = if cfg!(windows) {
         "physim-launcher.exe"
     } else {
         "physim-launcher"
     };
-    let payload = extract_payload_named(
+    apply_self_update_named(
         "physim-launcher",
         "physim-launcher",
         exe_name,
-        &release.asset_name,
+        release,
         raw_bytes,
-    )?;
-    validate_executable(&payload.binary)?;
-    write_atomic_file(&target_path, &payload.binary, 0o755)?;
-    Ok(target_path)
+    )
+}
+
+#[cfg(feature = "cli")]
+pub fn apply_launcher_cli_update(
+    release: &ReleaseInfo,
+    raw_bytes: &[u8],
+) -> Result<PathBuf, String> {
+    let exe_name = if cfg!(windows) {
+        "physim-launcher-cli.exe"
+    } else {
+        "physim-launcher-cli"
+    };
+    apply_self_update_named(
+        "physim-launcher-cli",
+        "physim-launcher-cli",
+        exe_name,
+        release,
+        raw_bytes,
+    )
 }
 
 pub fn restart_self(target_exe: &Path) -> Result<(), String> {

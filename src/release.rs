@@ -468,6 +468,27 @@ pub fn fetch_changelog(meta: &AppMeta) -> Result<Vec<ChangelogEntry>, String> {
     parse_changelog_json(&body, meta.full_name)
 }
 
+pub fn launcher_cli_candidate_assets(_tag_name: &str, os: &str, arch: &str) -> Vec<String> {
+    match (os, arch) {
+        ("linux", "x86_64" | "aarch64") => {
+            vec![format!("physim-launcher-cli-linux-{}.tar.gz", arch)]
+        }
+        ("windows", "x86_64" | "aarch64") => vec![
+            "physim-launcher-cli-windows-x86_64.zip".to_string(),
+            "physim-launcher-cli.exe".to_string(),
+        ],
+        ("macos", "aarch64") => vec![
+            "physim-launcher-cli-macos-arm64.tar.gz".to_string(),
+            "physim-launcher-cli-macos-x86_64.tar.gz".to_string(),
+        ],
+        ("macos", "x86_64") => vec![
+            "physim-launcher-cli-macos-x86_64.tar.gz".to_string(),
+            "physim-launcher-cli-macos-arm64.tar.gz".to_string(),
+        ],
+        _ => Vec::new(),
+    }
+}
+
 pub fn fetch_launcher_release(prefer_appimage: bool) -> Result<ReleaseInfo, String> {
     let target = ReleaseTarget {
         slug: "physim-launcher",
@@ -477,6 +498,16 @@ pub fn fetch_launcher_release(prefer_appimage: bool) -> Result<ReleaseInfo, Stri
     fetch_latest_for_target(&target, &|tag, os, arch| {
         launcher_candidate_assets(tag, os, arch, prefer_appimage)
     })
+}
+
+#[cfg(feature = "cli")]
+pub fn fetch_launcher_cli_release() -> Result<ReleaseInfo, String> {
+    let target = ReleaseTarget {
+        slug: "physim-launcher-cli",
+        full_name: "Physim Launcher CLI",
+        github_repo: LAUNCHER_GITHUB_REPO,
+    };
+    fetch_latest_for_target(&target, &launcher_cli_candidate_assets)
 }
 
 pub fn sha256_hex(bytes: &[u8]) -> String {
@@ -689,6 +720,18 @@ deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef  rssim-v0.10.0-
         assert_eq!(
             launcher_candidate_assets("v0.4.0", "macos", "aarch64", false)[0],
             "physim-launcher-macos-arm64.tar.gz"
+        );
+        assert_eq!(
+            launcher_cli_candidate_assets("v0.12.0", "linux", "x86_64"),
+            vec!["physim-launcher-cli-linux-x86_64.tar.gz"]
+        );
+        assert_eq!(
+            launcher_cli_candidate_assets("v0.12.0", "windows", "x86_64")[0],
+            "physim-launcher-cli-windows-x86_64.zip"
+        );
+        assert_eq!(
+            launcher_cli_candidate_assets("v0.12.0", "macos", "aarch64")[0],
+            "physim-launcher-cli-macos-arm64.tar.gz"
         );
     }
 
